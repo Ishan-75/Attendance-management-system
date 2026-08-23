@@ -60,7 +60,7 @@ elif is_mysql:
         RESOLVED_DATABASE_URL,
         connect_args={
         "ssl": {
-            "ca": "/path/to/ca.pem"
+            "ca": "/backend/ca.pem"
         }
     },
         pool_size=10,

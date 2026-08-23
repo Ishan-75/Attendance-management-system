@@ -153,7 +153,20 @@ class AttendanceService:
             att = existing_records.get(emp.id)
             leave = approved_leaves.get(emp.id)
 
-            if att:
+            if emp.joining_date and attendance_date < emp.joining_date:
+                sheet_items.append(
+                    AttendanceSheetItem(
+                        employee_id=emp.id,
+                        employee_code=emp.employee_id,
+                        full_name=emp.full_name,
+                        department_name=emp.department.name if emp.department else "Unassigned",
+                        designation=emp.designation,
+                        status=AttendanceStatus.NO_DATA,
+                        remarks="Employee had not joined the organization on this date.",
+                        is_marked=False
+                    )
+                )
+            elif att:
                 # Record already exists
                 sheet_items.append(
                     AttendanceSheetItem(
@@ -528,12 +541,18 @@ class AttendanceService:
             is_weekend = day_name in weekly_offs
             is_hol = curr_date in holiday_map
 
-            if not is_weekend and not is_hol:
+            is_pre_joining = employee.joining_date and curr_date < employee.joining_date
+
+            if not is_pre_joining and not is_weekend and not is_hol:
                 working_days_count += 1
 
             att = record_map.get(curr_date)
 
-            if att:
+            if is_pre_joining:
+                status_str = AttendanceStatus.NO_DATA
+                c_in, c_out, hrs, ot = None, None, 0.0, 0.0
+                rem = "Employee had not joined the organization on this date."
+            elif att:
                 status_str = att.status
                 c_in = att.check_in_time
                 c_out = att.check_out_time

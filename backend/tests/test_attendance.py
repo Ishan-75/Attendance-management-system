@@ -136,3 +136,46 @@ def test_reports_multi_format_export(client, manager_headers):
     assert html_res.status_code == 200
     assert "text/html" in html_res.headers["content-type"]
     assert "WorkforceHub" in html_res.text
+
+
+def test_prejoining_dates_are_no_data_and_excluded_from_calendar_metrics(client, manager_headers, db_session):
+    dept = _get_or_create_dept(db_session)
+    emp_res = client.post("/api/v1/employees", json={
+        "first_name": "Future",
+        "last_name": "Joiner",
+        "email": "future.joiner@example.com",
+        "department_id": dept.id,
+        "designation": "Dev",
+        "joining_date": "2026-08-20"
+    }, headers=manager_headers)
+    emp_id = emp_res.json()["data"]["id"]
+
+    mark_res = client.post("/api/v1/attendance", json={
+        "employee_id": emp_id,
+        "attendance_date": "2026-08-20",
+        "status": "PRESENT",
+        "check_in_time": "09:00:00",
+        "check_out_time": "18:00:00"
+    }, headers=manager_headers)
+    assert mark_res.status_code == 200
+
+    report_res = client.get(
+        "/api/v1/reports/attendance?start_date=2026-08-15&end_date=2026-08-21",
+        headers=manager_headers
+    )
+    assert report_res.status_code == 200
+    report_rows = report_res.json()["data"]
+    employee_rows = [row for row in report_rows if row["employee_name"] == "Future Joiner"]
+    assert [row["status"] for row in employee_rows[:5]] == ["NO DATA"] * 5
+    assert next(row for row in employee_rows if row["attendance_date"] == "2026-08-20")["status"] == "PRESENT"
+
+    calendar_res = client.get(
+        f"/api/v1/attendance/employee/{emp_id}/calendar?year=2026&month=8",
+        headers=manager_headers
+    )
+    assert calendar_res.status_code == 200
+    calendar_data = calendar_res.json()["data"]
+    prejoining_days = [day for day in calendar_data["calendar_days"] if day["date"] < "2026-08-20"]
+    assert all(day["status"] == "NO DATA" for day in prejoining_days)
+    assert calendar_data["absent_days"] == 1
+    assert calendar_data["total_working_days"] == 8

@@ -1,14 +1,17 @@
 import csv
 import io
 import json
-from datetime import date, datetime, timezone
+import calendar
+from datetime import date, datetime, timedelta, timezone
 from typing import List, Optional, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from app.models.attendance import Attendance, AttendanceStatus
 from app.models.employee import Employee
 from app.models.department import Department
+from app.models.holiday import Holiday
 from app.schemas.report import AttendanceReportRow, ReportFilter, EmployeeAttendanceSummaryRow
+from app.core.timezone import get_current_date
 
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -21,52 +24,91 @@ class ReportService:
         db: Session,
         filters: ReportFilter
     ) -> List[AttendanceReportRow]:
-        """Fetch filtered attendance records for reports ordered department-wise."""
-        query = db.query(Attendance).join(Employee).outerjoin(Department, Employee.department_id == Department.id)
+        """Build a report matrix without creating attendance rows in the database."""
+        employees_query = db.query(Employee).filter(Employee.deleted_at.is_(None))
+        if filters.department_id:
+            employees_query = employees_query.filter(Employee.department_id == filters.department_id)
+        if filters.employee_id:
+            employees_query = employees_query.filter(Employee.id == filters.employee_id)
+        employees = employees_query.order_by(Employee.employee_id.asc()).all()
 
-        query = query.filter(
+        records = db.query(Attendance).filter(
             Attendance.attendance_date >= filters.start_date,
             Attendance.attendance_date <= filters.end_date,
-            Employee.deleted_at.is_(None)
-        )
-
-        if filters.department_id:
-            query = query.filter(Employee.department_id == filters.department_id)
-
-        if filters.employee_id:
-            query = query.filter(Employee.id == filters.employee_id)
-
-        if filters.status:
-            query = query.filter(Attendance.status == filters.status)
-
-        records = query.order_by(
-            Department.name.asc().nulls_last(),
-            Employee.employee_id.asc(),
-            Attendance.attendance_date.desc()
-        ).all()
-
+            Attendance.employee_id.in_([employee.id for employee in employees])
+        ).all() if employees else []
+        record_map = {(record.employee_id, record.attendance_date): record for record in records}
+        holidays = {
+            holiday.date: holiday.name
+            for holiday in db.query(Holiday).filter(
+                Holiday.date >= filters.start_date,
+                Holiday.date <= filters.end_date,
+                Holiday.is_active.is_(True)
+            ).all()
+        }
+        weekly_offs = [
+            day.strip() for day in ReportService._setting_value(db, "weekly_off_days", "Saturday,Sunday").split(",")
+        ]
+        today = get_current_date()
         rows = []
-        for r in records:
-            emp = r.employee
-            dept_name = emp.department.name if emp and emp.department else "General / Unassigned"
-            rows.append(
-                AttendanceReportRow(
-                    employee_code=emp.employee_id if emp else "N/A",
-                    employee_name=emp.full_name if emp else "N/A",
-                    department_name=dept_name,
-                    designation=emp.designation if emp and emp.designation else "Staff",
-                    attendance_date=r.attendance_date,
-                    status=r.status,
-                    check_in=r.check_in_time.strftime("%H:%M") if r.check_in_time else "-",
-                    check_out=r.check_out_time.strftime("%H:%M") if r.check_out_time else "-",
-                    total_hours=r.total_hours or 0.0,
-                    overtime_hours=r.overtime_hours or 0.0,
-                    late_minutes=r.late_minutes or 0,
-                    early_departure_minutes=r.early_departure_minutes or 0,
-                    remarks=r.remarks or ""
-                )
-            )
-        return rows
+
+        for employee in employees:
+            current_date = filters.start_date
+            while current_date <= filters.end_date:
+                record = record_map.get((employee.id, current_date))
+                status_value = record.status if record else None
+                remarks = record.remarks if record else ""
+                check_in = record.check_in_time.strftime("%H:%M") if record and record.check_in_time else "-"
+                check_out = record.check_out_time.strftime("%H:%M") if record and record.check_out_time else "-"
+                total_hours = record.total_hours if record else 0.0
+                overtime_hours = record.overtime_hours if record else 0.0
+                late_minutes = record.late_minutes if record else 0
+                early_departure_minutes = record.early_departure_minutes if record else 0
+
+                if employee.joining_date and current_date < employee.joining_date:
+                    status_value = AttendanceStatus.NO_DATA
+                    remarks = "Employee had not joined the organization on this date."
+                    check_in = check_out = "-"
+                    total_hours = overtime_hours = 0.0
+                    late_minutes = early_departure_minutes = 0
+                elif not record and current_date <= today:
+                    day_name = calendar.day_name[current_date.weekday()]
+                    if current_date in holidays:
+                        status_value = AttendanceStatus.HOLIDAY
+                        remarks = f"Holiday: {holidays[current_date]}"
+                    elif day_name in weekly_offs:
+                        status_value = AttendanceStatus.WEEK_OFF
+                        remarks = "Weekly Off"
+                    else:
+                        status_value = AttendanceStatus.ABSENT
+
+                if status_value and (not filters.status or status_value == filters.status):
+                    rows.append(AttendanceReportRow(
+                        employee_code=employee.employee_id,
+                        employee_name=employee.full_name,
+                        department_name=employee.department.name if employee.department else "General / Unassigned",
+                        designation=employee.designation or "Staff",
+                        attendance_date=current_date,
+                        status=status_value,
+                        check_in=check_in,
+                        check_out=check_out,
+                        total_hours=total_hours or 0.0,
+                        overtime_hours=overtime_hours or 0.0,
+                        late_minutes=late_minutes or 0,
+                        early_departure_minutes=early_departure_minutes or 0,
+                        remarks=remarks or ""
+                    ))
+                current_date += timedelta(days=1)
+
+        return sorted(rows, key=lambda row: (
+            row.department_name or "", row.employee_code, row.attendance_date
+        ))
+
+    @staticmethod
+    def _setting_value(db: Session, key: str, default: str) -> str:
+        from app.models.setting import Setting
+        setting = db.query(Setting).filter(Setting.key == key).first()
+        return setting.value if setting else default
 
     @staticmethod
     def export_attendance_csv(
@@ -182,6 +224,7 @@ class ReportService:
             "WEEK_OFF": PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid"),
             "HOLIDAY": PatternFill(start_color="F3E8FF", end_color="F3E8FF", fill_type="solid"),
             "WORK_FROM_HOME": PatternFill(start_color="CFFAFE", end_color="CFFAFE", fill_type="solid"),
+            "NO DATA": PatternFill(start_color="E2E8F0", end_color="E2E8F0", fill_type="solid"),
         }
 
         # 1. Title Banner
@@ -425,7 +468,7 @@ class ReportService:
             hd_cnt = sum(1 for r in dept_rows if r.status == AttendanceStatus.HALF_DAY)
             wfh_cnt = sum(1 for r in dept_rows if r.status in [AttendanceStatus.WORK_FROM_HOME, AttendanceStatus.HOLIDAY, AttendanceStatus.WEEK_OFF])
             
-            total_recs = len(dept_rows)
+            total_recs = sum(1 for r in dept_rows if r.status != AttendanceStatus.NO_DATA)
             att_rate = round(((p_cnt + hd_cnt * 0.5 + sum(1 for r in dept_rows if r.status == AttendanceStatus.WORK_FROM_HOME)) / total_recs) * 100, 1) if total_recs > 0 else 0.0
             
             d_hours = sum(r.total_hours for r in dept_rows)

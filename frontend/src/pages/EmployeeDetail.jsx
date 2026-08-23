@@ -330,9 +330,11 @@ export const EmployeeDetail = () => {
 
                     <div className="my-1">
                       {day.status ? (
-                        <Badge variant={day.status} size="sm">
-                          {day.status === 'WORK_FROM_HOME' ? 'WFH' : (day.status === 'WEEK_OFF' ? 'OFF' : day.status)}
-                        </Badge>
+                        <span title={day.status === 'NO DATA' ? 'Employee had not joined the organization on this date.' : undefined}>
+                          <Badge variant={day.status} size="sm">
+                            {day.status === 'WORK_FROM_HOME' ? 'WFH' : (day.status === 'WEEK_OFF' ? 'OFF' : day.status)}
+                          </Badge>
+                        </span>
                       ) : (
                         <span className="text-[10px] text-slate-400">No data</span>
                       )}

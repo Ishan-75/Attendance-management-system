@@ -16,6 +16,7 @@ export const Badge = ({
     HALF_DAY: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800',
     HOLIDAY: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
     WORK_FROM_HOME: 'bg-cyan-50 text-cyan-700 border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800',
+    'NO DATA': 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
 
     // Employment / User statuses
     ACTIVE: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
@@ -49,6 +50,7 @@ export const Badge = ({
     HALF_DAY: 'bg-orange-500',
     HOLIDAY: 'bg-purple-500',
     WORK_FROM_HOME: 'bg-cyan-500',
+    'NO DATA': 'bg-slate-400',
     ACTIVE: 'bg-emerald-500',
     INACTIVE: 'bg-slate-400',
     APPROVED: 'bg-emerald-500',

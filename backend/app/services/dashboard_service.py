@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from typing import List, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from app.models.employee import Employee, EmployeeStatus
 from app.models.attendance import Attendance, AttendanceStatus
 from app.models.department import Department
@@ -28,14 +28,16 @@ class DashboardService:
         total_employees = db.query(Employee).filter(Employee.deleted_at.is_(None)).count()
         active_employees = db.query(Employee).filter(
             Employee.deleted_at.is_(None),
-            Employee.status == EmployeeStatus.ACTIVE
+            Employee.status == EmployeeStatus.ACTIVE,
+            or_(Employee.joining_date.is_(None), Employee.joining_date <= today)
         ).count()
 
         # 2. Today's attendance counts
         records = db.query(Attendance).join(Employee).filter(
             Attendance.attendance_date == today,
             Employee.deleted_at.is_(None),
-            Employee.status == EmployeeStatus.ACTIVE
+            Employee.status == EmployeeStatus.ACTIVE,
+            or_(Employee.joining_date.is_(None), Employee.joining_date <= today)
         ).all()
 
         present_count = sum(1 for r in records if r.status == AttendanceStatus.PRESENT)
@@ -76,7 +78,8 @@ class DashboardService:
             d_records = db.query(Attendance).join(Employee).filter(
                 Attendance.attendance_date == d,
                 Employee.deleted_at.is_(None),
-                Employee.status == EmployeeStatus.ACTIVE
+                Employee.status == EmployeeStatus.ACTIVE,
+                or_(Employee.joining_date.is_(None), Employee.joining_date <= d)
             ).all()
 
             p = sum(1 for r in d_records if r.status in [AttendanceStatus.PRESENT, AttendanceStatus.WORK_FROM_HOME])
@@ -106,7 +109,8 @@ class DashboardService:
             dept_active_emps = db.query(Employee).filter(
                 Employee.department_id == dept.id,
                 Employee.deleted_at.is_(None),
-                Employee.status == EmployeeStatus.ACTIVE
+                Employee.status == EmployeeStatus.ACTIVE,
+                or_(Employee.joining_date.is_(None), Employee.joining_date <= today)
             ).count()
 
             if dept_active_emps == 0:

@@ -21,6 +21,13 @@ import {
   ChevronDown
 } from 'lucide-react';
 
+const formatLocalDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const STATUS_OPTIONS = [
   { value: 'PRESENT', label: 'Present' },
   { value: 'ABSENT', label: 'Absent' },
@@ -29,11 +36,13 @@ const STATUS_OPTIONS = [
   { value: 'HALF_DAY', label: 'Half Day' },
   { value: 'HOLIDAY', label: 'Holiday' },
   { value: 'WORK_FROM_HOME', label: 'Work From Home' },
+  { value: 'NO DATA', label: 'No Data' },
 ];
 
 export const Reports = () => {
-  const todayStr = new Date().toISOString().split('T')[0];
-  const firstDayStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+  const today = new Date();
+  const todayStr = formatLocalDate(today);
+  const firstDayStr = formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1));
 
   const [startDate, setStartDate] = useState(firstDayStr);
   const [endDate, setEndDate] = useState(todayStr);

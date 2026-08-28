@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 from fastapi import HTTPException, status
 from app.models.user import User, UserRole
 from app.models.audit_log import AuditAction
@@ -31,10 +32,15 @@ class AuthService:
     ) -> Tuple[User, str]:
         """Authenticate user credentials, enforce account lockout, issue JWT, and audit log."""
         identifier = login_data.username_or_email.strip()
+        clean_password = login_data.password.strip()
         now = datetime.now(timezone.utc)
 
+        # Case-insensitive lookup for username or email
         user = db.query(User).filter(
-            (User.username == identifier) | (User.email == identifier.lower())
+            or_(
+                func.lower(User.username) == identifier.lower(),
+                func.lower(User.email) == identifier.lower()
+            )
         ).first()
 
         if not user:
@@ -67,9 +73,9 @@ class AuthService:
                 detail="This account has been deactivated. Please contact an administrator."
             )
 
-        # Verify password
-        if not verify_password(login_data.password, user.password_hash):
-            user.failed_login_attempts += 1
+        # Verify password (try both stripped and raw password)
+        if not (verify_password(clean_password, user.password_hash) or verify_password(login_data.password, user.password_hash)):
+            user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
             
             # Check if threshold reached for lockout
             if user.failed_login_attempts >= settings.MAX_FAILED_LOGIN_ATTEMPTS:
@@ -131,14 +137,14 @@ class AuthService:
     ) -> User:
         """Create new system user/manager with uniqueness validation."""
         # Check duplicate username
-        if db.query(User).filter(User.username == user_in.username).first():
+        if db.query(User).filter(func.lower(User.username) == user_in.username.strip().lower()).first():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="A user with this username already exists."
             )
 
         # Check duplicate email
-        if db.query(User).filter(User.email == user_in.email.lower()).first():
+        if db.query(User).filter(func.lower(User.email) == user_in.email.strip().lower()).first():
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="A user with this email address already exists."
@@ -148,9 +154,9 @@ class AuthService:
         now = datetime.now(timezone.utc)
 
         new_user = User(
-            username=user_in.username,
-            full_name=user_in.full_name,
-            email=user_in.email.lower(),
+            username=user_in.username.strip(),
+            full_name=user_in.full_name.strip(),
+            email=user_in.email.strip().lower(),
             password_hash=get_password_hash(user_in.password),
             role=user_in.role,
             is_active=user_in.is_active,
@@ -174,7 +180,10 @@ class AuthService:
         )
 
         # Trigger email verification token
-        EmailService.send_verification_email(new_user.email, new_user.username, verification_token)
+        try:
+            EmailService.send_verification_email(new_user.email, new_user.username, verification_token)
+        except Exception:
+            pass
 
         db.commit()
         db.refresh(new_user)
@@ -198,13 +207,16 @@ class AuthService:
     @staticmethod
     def initiate_forgot_password(db: Session, email: str) -> bool:
         """Send password reset token without leaking email existence."""
-        user = db.query(User).filter(User.email == email.lower()).first()
+        user = db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
         if user and user.is_active:
             token = generate_secure_token()
             user.password_reset_token = token
             user.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
             db.commit()
-            EmailService.send_password_reset_email(user.email, user.username, token)
+            try:
+                EmailService.send_password_reset_email(user.email, user.username, token)
+            except Exception:
+                pass
         return True
 
     @staticmethod

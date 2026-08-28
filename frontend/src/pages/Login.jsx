@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
-import { CalendarCheck, Lock, User, AlertCircle } from 'lucide-react';
+import { CalendarCheck, Lock, User, AlertCircle, ShieldCheck } from 'lucide-react';
 
 export const Login = () => {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
@@ -25,16 +25,22 @@ export const Login = () => {
     setLoading(true);
 
     try {
-      await login(usernameOrEmail, password);
+      await login(usernameOrEmail.trim(), password);
       toast.success('Welcome back! Login successful.');
       navigate(from, { replace: true });
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Login failed. Please check credentials.';
+      const msg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Login failed. Please check credentials.';
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleQuickFill = (u, p) => {
+    setUsernameOrEmail(u);
+    setPassword(p);
+    setErrorMsg('');
   };
 
   return (
@@ -69,7 +75,7 @@ export const Login = () => {
               type="text"
               required
               icon={User}
-              placeholder="admin or manager@example.com"
+              placeholder="e.g. Rajavelu or rajavelu@gmail.com"
               value={usernameOrEmail}
               onChange={(e) => setUsernameOrEmail(e.target.value)}
             />
@@ -108,7 +114,32 @@ export const Login = () => {
             </Button>
           </form>
 
-         
+          {/* Quick Credential Hints */}
+          <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-1.5 mb-2 font-medium text-slate-700 dark:text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
+              <span>Default Accounts (Click to fill):</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleQuickFill('Rajavelu', 'Rajavelu@123')}
+                className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700 text-left transition-colors"
+              >
+                <div className="font-semibold text-slate-800 dark:text-slate-200">Admin (Rajavelu)</div>
+                <div className="font-mono text-[10px] text-slate-500">Rajavelu@123</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleQuickFill('Rajavel', 'Admin@123456')}
+                className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700 text-left transition-colors"
+              >
+                <div className="font-semibold text-slate-800 dark:text-slate-200">Super Admin</div>
+                <div className="font-mono text-[10px] text-slate-500">Admin@123456</div>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

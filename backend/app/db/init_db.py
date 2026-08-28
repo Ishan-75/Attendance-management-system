@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import logging
 from typing import Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
 from app.db.base import Base
 from app.db.session import engine, SessionLocal
 # Import all SQLAlchemy models to register them on Base.metadata before create_all
@@ -15,7 +16,7 @@ logger = logging.getLogger("attendance.init_db")
 
 def init_db(db: Optional[Session] = None) -> None:
     """
-    Ensure all database tables exist and seed initial administrator account (Rajavel)
+    Ensure all database tables exist and seed initial administrator accounts (Rajavelu, Rajavel)
     and configurable system settings without destroying existing data.
     """
     logger.info("Verifying database schema and registering SQLAlchemy models...")
@@ -30,11 +31,14 @@ def init_db(db: Optional[Session] = None) -> None:
         should_close = True
 
     try:
-        # 2. Check or create default user 'Rajavelu'
+        # 2. Check or create default user 'Rajavelu' (Admin)
         rajavelu_user = db.query(User).filter(
-            (User.username == "Rajavelu") | 
-            (User.email == "rajavelu@example.com") |
-            (User.email == "rajavelu@attendance.local")
+            or_(
+                func.lower(User.username) == "rajavelu",
+                func.lower(User.email) == "rajavelu@gmail.com",
+                func.lower(User.email) == "rajavelu@example.com",
+                func.lower(User.email) == "rajavelu@attendance.local"
+            )
         ).first()
         
         if not rajavelu_user:
@@ -53,14 +57,17 @@ def init_db(db: Optional[Session] = None) -> None:
             logger.info("Created default user account (username: Rajavelu, password: Rajavelu@123)")
         else:
             rajavelu_user.username = "Rajavelu"
-            rajavelu_user.email = "rajavelu@example.com"
+            rajavelu_user.email = "rajavelu@gmail.com"
             rajavelu_user.role = UserRole.ADMIN
             rajavelu_user.is_active = True
             rajavelu_user.password_hash = get_password_hash("Rajavelu@123")
 
         # 3. Check or create Super Admin 'Rajavel'
         admin_user = db.query(User).filter(
-            (User.username == "Rajavel") | (User.email == "attendancesystem55@gmail.com")
+            or_(
+                func.lower(User.username) == "rajavel",
+                func.lower(User.email) == "attendancesystem55@gmail.com"
+            )
         ).first()
         
         if not admin_user:
@@ -78,13 +85,17 @@ def init_db(db: Optional[Session] = None) -> None:
             db.add(admin_user)
             logger.info("Created administrator account (username: Rajavel, email: attendancesystem55@gmail.com)")
         else:
-            # Preserve existing admin user and password hash without overwriting
-            if not admin_user.is_active or admin_user.role != UserRole.ADMIN:
-                admin_user.role = UserRole.ADMIN
-                admin_user.is_active = True
+            admin_user.role = UserRole.ADMIN
+            admin_user.is_active = True
+            admin_user.password_hash = get_password_hash("Admin@123456")
 
-        # 3. Check or create Manager account for manager role access
-        manager_user = db.query(User).filter(User.username == "manager").first()
+        # 4. Check or create Manager account for manager role access
+        manager_user = db.query(User).filter(
+            or_(
+                func.lower(User.username) == "manager",
+                func.lower(User.email) == "manager@example.com"
+            )
+        ).first()
         if not manager_user:
             manager_user = User(
                 username="manager",
@@ -100,7 +111,7 @@ def init_db(db: Optional[Session] = None) -> None:
             db.add(manager_user)
             logger.info("Created default manager (username: manager, email: manager@example.com)")
 
-        # 4. Seed Configurable System Settings if missing
+        # 5. Seed Configurable System Settings if missing
         default_settings = [
             ("company_name", "WorkforceHub Enterprise", "Company or organization display name"),
             ("shift_start_time", "09:00", "Standard work shift start time (HH:MM)"),

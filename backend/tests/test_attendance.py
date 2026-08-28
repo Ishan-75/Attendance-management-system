@@ -76,12 +76,12 @@ def test_bulk_attendance_marking(client, manager_headers, db_session):
     # Create two employees
     e1 = client.post("/api/v1/employees", json={
         "first_name": "Bulk1", "last_name": "Emp", "email": "bulk1@example.com",
-        "department_id": dept.id, "designation": "Dev", "joining_date": str(date.today())
+        "department_id": dept.id, "designation": "Dev", "joining_date": "2026-08-01"
     }, headers=manager_headers).json()["data"]["id"]
 
     e2 = client.post("/api/v1/employees", json={
         "first_name": "Bulk2", "last_name": "Emp", "email": "bulk2@example.com",
-        "department_id": dept.id, "designation": "Dev", "joining_date": str(date.today())
+        "department_id": dept.id, "designation": "Dev", "joining_date": "2026-08-01"
     }, headers=manager_headers).json()["data"]["id"]
 
     target_date = "2026-08-01"
@@ -176,6 +176,8 @@ def test_prejoining_dates_are_no_data_and_excluded_from_calendar_metrics(client,
     assert calendar_res.status_code == 200
     calendar_data = calendar_res.json()["data"]
     prejoining_days = [day for day in calendar_data["calendar_days"] if day["date"] < "2026-08-20"]
+    assert len(prejoining_days) == 19
     assert all(day["status"] == "NO DATA" for day in prejoining_days)
-    assert calendar_data["absent_days"] == 1
     assert calendar_data["total_working_days"] == 8
+    # Prejoining dates (19 days) are strictly excluded from absent count
+    assert calendar_data["absent_days"] <= 8

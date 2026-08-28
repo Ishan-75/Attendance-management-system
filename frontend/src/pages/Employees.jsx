@@ -515,12 +515,19 @@ export const Employees = () => {
             />
           </div>
 
-          <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
               label="Employment Status"
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
               options={STATUS_OPTIONS}
+            />
+            <Input
+              label="Joining Date"
+              type="date"
+              value={formData.joining_date || ''}
+              onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
+              helperText="Attendance is active from this date"
             />
           </div>
 

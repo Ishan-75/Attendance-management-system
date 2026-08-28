@@ -99,12 +99,13 @@ class AttendanceService:
     ) -> List[AttendanceSheetItem]:
         """
         Fetch attendance marking sheet for all active employees on a specific date.
-        Integrates approved leaves, existing attendance records, and active departments.
+        Employees who have not joined yet on this date are excluded (NO DATA rule).
         """
-        # 1. Fetch active employees
+        # 1. Fetch active employees who have joined on or before this date
         emp_query = db.query(Employee).filter(
             Employee.deleted_at.is_(None),
-            Employee.status == EmployeeStatus.ACTIVE
+            Employee.status == EmployeeStatus.ACTIVE,
+            or_(Employee.joining_date.is_(None), Employee.joining_date <= attendance_date)
         )
 
         if department_id:
@@ -135,7 +136,7 @@ class AttendanceService:
                 Attendance.attendance_date == attendance_date,
                 Attendance.employee_id.in_(emp_ids)
             ).all()
-        }
+        } if emp_ids else {}
 
         # 4. Fetch approved leaves covering this date
         approved_leaves = {
@@ -146,27 +147,14 @@ class AttendanceService:
                 Leave.end_date >= attendance_date,
                 Leave.employee_id.in_(emp_ids)
             ).all()
-        }
+        } if emp_ids else {}
 
         sheet_items = []
         for emp in employees:
             att = existing_records.get(emp.id)
             leave = approved_leaves.get(emp.id)
 
-            if emp.joining_date and attendance_date < emp.joining_date:
-                sheet_items.append(
-                    AttendanceSheetItem(
-                        employee_id=emp.id,
-                        employee_code=emp.employee_id,
-                        full_name=emp.full_name,
-                        department_name=emp.department.name if emp.department else "Unassigned",
-                        designation=emp.designation,
-                        status=AttendanceStatus.NO_DATA,
-                        remarks="Employee had not joined the organization on this date.",
-                        is_marked=False
-                    )
-                )
-            elif att:
+            if att:
                 # Record already exists
                 sheet_items.append(
                     AttendanceSheetItem(
@@ -269,7 +257,7 @@ class AttendanceService:
         user: User,
         ip_address: Optional[str] = None
     ) -> Attendance:
-        """Mark single attendance record with unique constraint validation."""
+        """Mark single attendance record with unique constraint validation and joining date enforcement."""
         # 1. Verify employee exists
         employee = db.query(Employee).filter(
             Employee.id == att_in.employee_id,
@@ -278,7 +266,14 @@ class AttendanceService:
         if not employee:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
 
-        # 2. Check if record already exists
+        # 2. Check joining_date rule
+        if employee.joining_date and att_in.attendance_date < employee.joining_date:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Cannot mark attendance on {att_in.attendance_date} prior to employee joining date ({employee.joining_date})."
+            )
+
+        # 3. Check if record already exists
         existing = db.query(Attendance).filter(
             Attendance.employee_id == att_in.employee_id,
             Attendance.attendance_date == att_in.attendance_date
@@ -343,7 +338,7 @@ class AttendanceService:
     ) -> List[Attendance]:
         """
         Mark attendance for multiple employees in an atomic transaction.
-        Rolls back completely if any error occurs.
+        Employees who have not joined yet on this date are automatically skipped.
         """
         try:
             results = []
@@ -357,6 +352,10 @@ class AttendanceService:
                 ).first()
 
                 if not employee:
+                    continue
+
+                # Skip if date is prior to joining_date
+                if employee.joining_date and att_date < employee.joining_date:
                     continue
 
                 total_hours, overtime_hours, late_mins, early_mins = AttendanceService.calculate_hours_and_metrics(
@@ -489,7 +488,11 @@ class AttendanceService:
         year: int,
         month: int
     ) -> EmployeeMonthlyCalendarResponse:
-        """Generate monthly attendance summary and day-by-day calendar data for an employee."""
+        """
+        Generate monthly attendance summary and day-by-day calendar data for an employee.
+        Strictly enforces the rule: Dates prior to employee.joining_date have status=None (NO DATA)
+        and are excluded from working days, absent count, and attendance percentage.
+        """
         employee = db.query(Employee).filter(
             Employee.id == employee_id,
             Employee.deleted_at.is_(None)
@@ -537,22 +540,35 @@ class AttendanceService:
 
         for day in range(1, num_days + 1):
             curr_date = date(year, month, day)
+
+            # Rule: If date is prior to employee's joining date, mark as NO DATA and do not count in working days
+            if employee.joining_date and curr_date < employee.joining_date:
+                calendar_days.append(
+                    AttendanceDayCalendar(
+                        date=curr_date,
+                        status=AttendanceStatus.NO_DATA,
+                        check_in_time=None,
+                        check_out_time=None,
+                        total_hours=0.0,
+                        overtime_hours=0.0,
+                        is_holiday=False,
+                        holiday_name=None,
+                        is_weekend=False,
+                        remarks="Prior to Joining Date"
+                    )
+                )
+                continue
+
             day_name = calendar.day_name[curr_date.weekday()]
             is_weekend = day_name in weekly_offs
             is_hol = curr_date in holiday_map
 
-            is_pre_joining = employee.joining_date and curr_date < employee.joining_date
-
-            if not is_pre_joining and not is_weekend and not is_hol:
+            if not is_weekend and not is_hol:
                 working_days_count += 1
 
             att = record_map.get(curr_date)
 
-            if is_pre_joining:
-                status_str = AttendanceStatus.NO_DATA
-                c_in, c_out, hrs, ot = None, None, 0.0, 0.0
-                rem = "Employee had not joined the organization on this date."
-            elif att:
+            if att:
                 status_str = att.status
                 c_in = att.check_in_time
                 c_out = att.check_out_time
@@ -578,7 +594,7 @@ class AttendanceService:
                 total_hours += hrs
                 total_overtime += ot
             else:
-                # Unrecorded day
+                # Unrecorded day after joining
                 if is_hol:
                     status_str = AttendanceStatus.HOLIDAY
                     holiday_days += 1

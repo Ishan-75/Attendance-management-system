@@ -18,7 +18,6 @@ logger = logging.getLogger("attendance.main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Ensure database tables exist & seed baseline data
     logger.info("Verifying and initializing database on startup...")
     db = SessionLocal()
     try:
@@ -54,6 +53,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
 )
 
 # 3. Setup sanitized exception handlers

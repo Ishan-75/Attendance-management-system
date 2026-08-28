@@ -1,48 +1,87 @@
 import os
-from typing import Generator
+import ssl
+from typing import Generator, Tuple, Dict, Any
+from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, Session
 from app.core.config import settings
 
 
-def get_resolved_database_url() -> str:
+def get_resolved_database_config() -> Tuple[str, Dict[str, Any]]:
     """
-    Resolve DATABASE_URL cleanly.
+    Resolve DATABASE_URL and connect_args cleanly.
     - If using SQLite with a relative path (e.g. sqlite:///./data/attendance.db),
-      resolve it stably relative to the backend root directory for offline/local use.
-    - If using Oracle Cloud MySQL HeatWave / MySQL (mysql+pymysql://...), return directly.
-    - If using PostgreSQL or other databases, return directly.
+      resolve it stably relative to the backend root directory so that working directory
+      differences between local development and Render production never create disconnected DB files.
+    - If using Cloud MySQL (Aiven, Oracle Cloud MySQL HeatWave, AWS RDS, GCP Cloud SQL):
+      Clean up query params (such as ?ssl-mode=REQUIRED or ?ssl_mode=REQUIRED) and configure
+      PyMySQL SSL context properly in connect_args so it never causes TypeError.
     """
-    url = settings.DATABASE_URL.strip()
-    if url.startswith("sqlite:///./") or url.startswith("sqlite:///.\\"):
-        rel_path = url.split("sqlite:///", 1)[1]  # e.g. './data/attendance.db'
+    raw_url = settings.DATABASE_URL.strip() if settings.DATABASE_URL else "sqlite:///./data/attendance.db"
+
+    if raw_url.startswith("sqlite:///./") or raw_url.startswith("sqlite:///.\\"):
+        rel_path = raw_url.split("sqlite:///", 1)[1]  # e.g. './data/attendance.db'
         backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         abs_db_path = os.path.abspath(os.path.join(backend_dir, rel_path))
         os.makedirs(os.path.dirname(abs_db_path), exist_ok=True)
         norm_path = abs_db_path.replace("\\", "/")
-        return f"sqlite:///{norm_path}"
-    elif url.startswith("sqlite:///"):
-        db_path = url.replace("sqlite:///", "")
+        return f"sqlite:///{norm_path}", {"check_same_thread": False}
+
+    elif raw_url.startswith("sqlite:///"):
+        db_path = raw_url.replace("sqlite:///", "")
         db_dir = os.path.dirname(db_path)
         if db_dir:
             os.makedirs(db_dir, exist_ok=True)
-        return url
-    elif url.startswith("mysql://"):
-        # Auto-upgrade mysql:// to mysql+pymysql:// for PyMySQL driver
-        return url.replace("mysql://", "mysql+pymysql://", 1)
-    return url
+        return raw_url, {"check_same_thread": False}
+
+    elif raw_url.startswith("mysql://") or raw_url.startswith("mysql+pymysql://"):
+        norm_url = raw_url
+        if norm_url.startswith("mysql://"):
+            norm_url = norm_url.replace("mysql://", "mysql+pymysql://", 1)
+
+        connect_args: Dict[str, Any] = {}
+        parsed = urlparse(norm_url)
+        if parsed.query:
+            params = parse_qs(parsed.query)
+            needs_ssl = False
+            clean_params = {}
+            for k, v in params.items():
+                k_lower = k.lower().replace("-", "_")
+                if k_lower in ["ssl_mode", "ssl", "sslmode"]:
+                    if any(val.upper() in ["REQUIRED", "TRUE", "1", "VERIFY_CA", "VERIFY_IDENTITY"] for val in v):
+                        needs_ssl = True
+                else:
+                    clean_params[k] = v[0] if len(v) == 1 else v
+
+            if needs_ssl:
+                ssl_ctx = ssl.create_default_context()
+                ssl_ctx.check_hostname = False
+                ssl_ctx.verify_mode = ssl.CERT_NONE
+                connect_args["ssl"] = ssl_ctx
+
+            new_query = urlencode(clean_params)
+            norm_url = urlunparse((
+                parsed.scheme,
+                parsed.netloc,
+                parsed.path,
+                parsed.params,
+                new_query,
+                parsed.fragment
+            ))
+
+        return norm_url, connect_args
+
+    return raw_url, {}
 
 
-RESOLVED_DATABASE_URL = get_resolved_database_url()
+RESOLVED_DATABASE_URL, DB_CONNECT_ARGS = get_resolved_database_config()
 is_sqlite = RESOLVED_DATABASE_URL.startswith("sqlite")
 is_mysql = RESOLVED_DATABASE_URL.startswith("mysql")
 
-connect_args = {}
 if is_sqlite:
-    connect_args = {"check_same_thread": False}
     engine = create_engine(
         RESOLVED_DATABASE_URL,
-        connect_args=connect_args,
+        connect_args=DB_CONNECT_ARGS,
         echo=False
     )
 
@@ -55,14 +94,10 @@ if is_sqlite:
         cursor.close()
 
 elif is_mysql:
-    # Central Production Database: Oracle Cloud MySQL HeatWave / MySQL
+    # Central Production Database: Oracle Cloud MySQL / Aiven / RDS
     engine = create_engine(
         RESOLVED_DATABASE_URL,
-        connect_args={
-        "ssl": {
-            "ca": "/backend/ca.pem"
-        }
-    },
+        connect_args=DB_CONNECT_ARGS,
         pool_size=10,
         max_overflow=20,
         pool_recycle=3600,

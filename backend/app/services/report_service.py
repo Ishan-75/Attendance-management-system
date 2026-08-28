@@ -32,11 +32,13 @@ class ReportService:
             employees_query = employees_query.filter(Employee.id == filters.employee_id)
         employees = employees_query.order_by(Employee.employee_id.asc()).all()
 
+        emp_ids = [employee.id for employee in employees]
         records = db.query(Attendance).filter(
             Attendance.attendance_date >= filters.start_date,
             Attendance.attendance_date <= filters.end_date,
-            Attendance.employee_id.in_([employee.id for employee in employees])
-        ).all() if employees else []
+            Attendance.employee_id.in_(emp_ids)
+        ).all() if emp_ids else []
+
         record_map = {(record.employee_id, record.attendance_date): record for record in records}
         holidays = {
             holiday.date: holiday.name
@@ -92,10 +94,10 @@ class ReportService:
                         status=status_value,
                         check_in=check_in,
                         check_out=check_out,
-                        total_hours=total_hours or 0.0,
-                        overtime_hours=overtime_hours or 0.0,
-                        late_minutes=late_minutes or 0,
-                        early_departure_minutes=early_departure_minutes or 0,
+                        total_hours=float(total_hours or 0.0),
+                        overtime_hours=float(overtime_hours or 0.0),
+                        late_minutes=int(late_minutes or 0),
+                        early_departure_minutes=int(early_departure_minutes or 0),
                         remarks=remarks or ""
                     ))
                 current_date += timedelta(days=1)
@@ -181,7 +183,7 @@ class ReportService:
         # -------------------------------------------------------------
         ws1 = wb.active
         ws1.title = "Department Attendance"
-        ws1.views.sheetView[0].showGridLines = True
+        ws1.sheet_view.showGridLines = True
 
         # Color & Font Definitions
         title_font = Font(name="Calibri", size=15, bold=True, color="1E3A8A")
@@ -268,8 +270,8 @@ class ReportService:
             current_row += 2
         else:
             for dept_name, dept_rows in dept_groups.items():
-                dept_hours_sum = sum(r.total_hours for r in dept_rows)
-                dept_ot_sum = sum(r.overtime_hours for r in dept_rows)
+                dept_hours_sum = sum((r.total_hours or 0.0) for r in dept_rows)
+                dept_ot_sum = sum((r.overtime_hours or 0.0) for r in dept_rows)
                 grand_total_hours += dept_hours_sum
                 grand_total_ot += dept_ot_sum
 
@@ -300,15 +302,15 @@ class ReportService:
                 for r in dept_rows:
                     ws1.row_dimensions[current_row].height = 20
                     
-                    c1 = ws1.cell(row=current_row, column=1, value=r.employee_code)
+                    c1 = ws1.cell(row=current_row, column=1, value=str(r.employee_code or "N/A"))
                     c1.font = mono_font
                     c1.alignment = Alignment(horizontal="center", vertical="center")
 
-                    c2 = ws1.cell(row=current_row, column=2, value=r.employee_name)
+                    c2 = ws1.cell(row=current_row, column=2, value=str(r.employee_name or "N/A"))
                     c2.font = data_font
                     c2.alignment = Alignment(horizontal="left", vertical="center")
 
-                    c3 = ws1.cell(row=current_row, column=3, value=r.designation)
+                    c3 = ws1.cell(row=current_row, column=3, value=str(r.designation or "Staff"))
                     c3.font = data_font
                     c3.alignment = Alignment(horizontal="left", vertical="center")
 
@@ -316,42 +318,44 @@ class ReportService:
                     c4.font = mono_font
                     c4.alignment = Alignment(horizontal="center", vertical="center")
 
-                    c5 = ws1.cell(row=current_row, column=5, value=r.status)
+                    c5 = ws1.cell(row=current_row, column=5, value=str(r.status or "NO DATA"))
                     c5.font = Font(name="Calibri", size=9, bold=True)
                     c5.alignment = Alignment(horizontal="center", vertical="center")
                     if r.status in status_fills:
                         c5.fill = status_fills[r.status]
 
                     # Punch In / Check-In
-                    c6 = ws1.cell(row=current_row, column=6, value=r.check_in)
+                    c6 = ws1.cell(row=current_row, column=6, value=str(r.check_in or "-"))
                     c6.font = mono_font
                     c6.alignment = Alignment(horizontal="center", vertical="center")
 
                     # Punch Out / Check-Out
-                    c7 = ws1.cell(row=current_row, column=7, value=r.check_out)
+                    c7 = ws1.cell(row=current_row, column=7, value=str(r.check_out or "-"))
                     c7.font = mono_font
                     c7.alignment = Alignment(horizontal="center", vertical="center")
 
                     # Hours & Overtime
-                    c8 = ws1.cell(row=current_row, column=8, value=round(r.total_hours, 2))
+                    c8 = ws1.cell(row=current_row, column=8, value=round(float(r.total_hours or 0.0), 2))
                     c8.font = data_font
                     c8.alignment = Alignment(horizontal="right", vertical="center")
                     c8.number_format = "0.00"
 
-                    c9 = ws1.cell(row=current_row, column=9, value=round(r.overtime_hours, 2))
+                    c9 = ws1.cell(row=current_row, column=9, value=round(float(r.overtime_hours or 0.0), 2))
                     c9.font = data_font
                     c9.alignment = Alignment(horizontal="right", vertical="center")
                     c9.number_format = "0.00"
 
-                    c10 = ws1.cell(row=current_row, column=10, value=r.late_minutes if r.late_minutes > 0 else "-")
+                    late_val = int(r.late_minutes or 0)
+                    c10 = ws1.cell(row=current_row, column=10, value=late_val if late_val > 0 else "-")
                     c10.font = data_font
                     c10.alignment = Alignment(horizontal="right", vertical="center")
 
-                    c11 = ws1.cell(row=current_row, column=11, value=r.early_departure_minutes if r.early_departure_minutes > 0 else "-")
+                    early_val = int(r.early_departure_minutes or 0)
+                    c11 = ws1.cell(row=current_row, column=11, value=early_val if early_val > 0 else "-")
                     c11.font = data_font
                     c11.alignment = Alignment(horizontal="right", vertical="center")
 
-                    c12 = ws1.cell(row=current_row, column=12, value=r.remarks)
+                    c12 = ws1.cell(row=current_row, column=12, value=str(r.remarks or ""))
                     c12.font = sub_font
                     c12.alignment = Alignment(horizontal="left", vertical="center")
 
@@ -368,12 +372,12 @@ class ReportService:
                 sub_label_cell.font = subtotal_font
                 sub_label_cell.alignment = Alignment(horizontal="left", vertical="center")
 
-                c_sub_h = ws1.cell(row=current_row, column=8, value=round(dept_hours_sum, 2))
+                c_sub_h = ws1.cell(row=current_row, column=8, value=round(float(dept_hours_sum), 2))
                 c_sub_h.font = subtotal_font
                 c_sub_h.alignment = Alignment(horizontal="right", vertical="center")
                 c_sub_h.number_format = "0.00"
 
-                c_sub_ot = ws1.cell(row=current_row, column=9, value=round(dept_ot_sum, 2))
+                c_sub_ot = ws1.cell(row=current_row, column=9, value=round(float(dept_ot_sum), 2))
                 c_sub_ot.font = subtotal_font
                 c_sub_ot.alignment = Alignment(horizontal="right", vertical="center")
                 c_sub_ot.number_format = "0.00"
@@ -393,12 +397,12 @@ class ReportService:
             grand_label_cell.font = grand_total_font
             grand_label_cell.alignment = Alignment(horizontal="left", vertical="center")
 
-            c_gt_h = ws1.cell(row=current_row, column=8, value=round(grand_total_hours, 2))
+            c_gt_h = ws1.cell(row=current_row, column=8, value=round(float(grand_total_hours), 2))
             c_gt_h.font = grand_total_font
             c_gt_h.alignment = Alignment(horizontal="right", vertical="center")
             c_gt_h.number_format = "0.00"
 
-            c_gt_ot = ws1.cell(row=current_row, column=9, value=round(grand_total_ot, 2))
+            c_gt_ot = ws1.cell(row=current_row, column=9, value=round(float(grand_total_ot), 2))
             c_gt_ot.font = grand_total_font
             c_gt_ot.alignment = Alignment(horizontal="right", vertical="center")
             c_gt_ot.number_format = "0.00"
@@ -430,7 +434,7 @@ class ReportService:
         # SHEET 2: Department KPI Summary Dashboard
         # -------------------------------------------------------------
         ws2 = wb.create_sheet(title="Department KPI Summary")
-        ws2.views.sheetView[0].showGridLines = True
+        ws2.sheet_view.showGridLines = True
 
         ws2["A1"] = "Department Attendance KPI Summary"
         ws2["A1"].font = title_font
@@ -471,8 +475,8 @@ class ReportService:
             total_recs = sum(1 for r in dept_rows if r.status != AttendanceStatus.NO_DATA)
             att_rate = round(((p_cnt + hd_cnt * 0.5 + sum(1 for r in dept_rows if r.status == AttendanceStatus.WORK_FROM_HOME)) / total_recs) * 100, 1) if total_recs > 0 else 0.0
             
-            d_hours = sum(r.total_hours for r in dept_rows)
-            d_ot = sum(r.overtime_hours for r in dept_rows)
+            d_hours = sum((r.total_hours or 0.0) for r in dept_rows)
+            d_ot = sum((r.overtime_hours or 0.0) for r in dept_rows)
 
             ws2.cell(row=kpi_row, column=1, value=dept_name).font = Font(name="Calibri", size=10, bold=True)
             ws2.cell(row=kpi_row, column=2, value=total_recs).alignment = Alignment(horizontal="center")
@@ -486,11 +490,11 @@ class ReportService:
             rate_cell.alignment = Alignment(horizontal="right")
             rate_cell.font = Font(name="Calibri", size=10, bold=True, color="166534" if att_rate >= 80 else "991B1B")
 
-            h_c = ws2.cell(row=kpi_row, column=9, value=round(d_hours, 2))
+            h_c = ws2.cell(row=kpi_row, column=9, value=round(float(d_hours), 2))
             h_c.alignment = Alignment(horizontal="right")
             h_c.number_format = "0.00"
 
-            ot_c = ws2.cell(row=kpi_row, column=10, value=round(d_ot, 2))
+            ot_c = ws2.cell(row=kpi_row, column=10, value=round(float(d_ot), 2))
             ot_c.alignment = Alignment(horizontal="right")
             ot_c.number_format = "0.00"
 
@@ -549,10 +553,11 @@ class ReportService:
                 "start_date": str(filters.start_date),
                 "end_date": str(filters.end_date),
                 "total_records": len(rows),
-                "department_count": len(dept_map)
+                "generated_at": datetime.now(timezone.utc).isoformat()
             },
+            "by_department": dept_map,
             "records": records_list,
-            "departments": dept_map
+            "all_records": records_list
         }
         return json.dumps(data, indent=2)
 
@@ -561,113 +566,80 @@ class ReportService:
         db: Session,
         filters: ReportFilter
     ) -> str:
-        """Generate printable styled HTML attendance statement organized department-wise."""
+        """Generate clean, printable HTML report view with CSS styles."""
         rows = ReportService.get_attendance_report(db, filters)
-
-        dept_groups: Dict[str, List[AttendanceReportRow]] = {}
-        for r in rows:
-            dname = r.department_name or "General / Unassigned"
-            if dname not in dept_groups:
-                dept_groups[dname] = []
-            dept_groups[dname].append(r)
-
-        dept_sections_html = ""
-        for dept_name, dept_rows in dept_groups.items():
-            dept_hours = sum(r.total_hours for r in dept_rows)
-            dept_ot = sum(r.overtime_hours for r in dept_rows)
-
-            table_rows_html = ""
-            for r in dept_rows:
-                badge_class = {
-                    "PRESENT": "status-present",
-                    "ABSENT": "status-absent",
-                    "LEAVE": "status-leave",
-                    "HALF_DAY": "status-half",
-                    "WORK_FROM_HOME": "status-wfh",
-                }.get(r.status, "status-other")
-
-                table_rows_html += f"""
-                <tr>
-                    <td class="mono">{r.employee_code}</td>
-                    <td><strong>{r.employee_name}</strong></td>
-                    <td>{r.designation}</td>
-                    <td class="mono">{r.attendance_date.strftime('%Y-%m-%d')}</td>
-                    <td><span class="badge {badge_class}">{r.status}</span></td>
-                    <td class="mono">{r.check_in}</td>
-                    <td class="mono">{r.check_out}</td>
-                    <td class="num">{r.total_hours:.2f}</td>
-                    <td class="num">{r.overtime_hours:.2f}</td>
-                    <td>{r.remarks}</td>
-                </tr>
-                """
-
-            dept_sections_html += f"""
-            <div class="dept-section">
-                <div class="dept-header">
-                    <h3>🏢 Department: {dept_name}</h3>
-                    <span>{len(dept_rows)} Records | Worked: {dept_hours:.2f}h | OT: {dept_ot:.2f}h</span>
-                </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Employee ID</th>
-                            <th>Employee Name</th>
-                            <th>Designation</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Punch In</th>
-                            <th>Punch Out</th>
-                            <th>Total Hrs</th>
-                            <th>Overtime</th>
-                            <th>Remarks</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {table_rows_html}
-                    </tbody>
-                </table>
-            </div>
-            """
-
+        
         html = f"""<!DOCTYPE html>
 <html>
 <head>
-    <meta charset="utf-8" />
-    <title>WorkforceHub Attendance Report</title>
+    <meta charset="utf-8">
+    <title>Attendance Statement ({filters.start_date} to {filters.end_date})</title>
     <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 24px; color: #1e293b; }}
-        .header {{ border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 24px; }}
-        .header h1 {{ margin: 0; color: #1e3a8a; font-size: 24px; }}
-        .header p {{ margin: 4px 0 0; color: #64748b; font-size: 13px; }}
-        .dept-section {{ margin-bottom: 28px; page-break-inside: avoid; }}
-        .dept-header {{ background: #1e293b; color: white; padding: 8px 14px; border-radius: 6px 6px 0 0; display: flex; justify-content: space-between; align-items: center; }}
-        .dept-header h3 {{ margin: 0; font-size: 14px; }}
-        .dept-header span {{ font-size: 12px; opacity: 0.9; }}
-        table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 0; }}
-        th {{ background: #2563eb; color: white; padding: 8px 10px; text-align: left; font-weight: 600; }}
-        td {{ padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }}
-        tr:hover {{ background: #f8fafc; }}
-        .mono {{ font-family: monospace; }}
-        .num {{ text-align: right; }}
-        .badge {{ padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; text-transform: uppercase; }}
-        .status-present {{ background: #dcfce7; color: #15803d; }}
-        .status-absent {{ background: #fee2e2; color: #b91c1c; }}
-        .status-leave {{ background: #fef3c7; color: #b45309; }}
-        .status-half {{ background: #ffedd5; color: #c2410c; }}
-        .status-wfh {{ background: #cffafe; color: #0e7490; }}
-        .status-other {{ background: #f1f5f9; color: #475569; }}
+        body {{ font-family: Arial, sans-serif; margin: 20px; color: #1e293b; }}
+        h1 {{ color: #1e3a8a; margin-bottom: 4px; }}
+        .meta {{ font-size: 13px; color: #64748b; margin-bottom: 20px; }}
+        table {{ width: 100%; border-collapse: collapse; margin-top: 10px; }}
+        th, td {{ border: 1px solid #cbd5e1; padding: 8px; font-size: 12px; }}
+        th {{ background-color: #2563eb; color: white; text-align: left; }}
+        .dept-header {{ background-color: #1e293b; color: white; font-weight: bold; font-size: 13px; padding: 10px; }}
+        .badge {{ padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 11px; }}
+        .PRESENT {{ background-color: #dcfce7; color: #166534; }}
+        .ABSENT {{ background-color: #ffe4e6; color: #991b1b; }}
+        .LEAVE {{ background-color: #fef3c7; color: #92400e; }}
+        .HALF_DAY {{ background-color: #ffedd5; color: #9a3412; }}
+        .WEEK_OFF {{ background-color: #f1f5f9; color: #475569; }}
+        .HOLIDAY {{ background-color: #f3e8ff; color: #6b21a8; }}
+        .WORK_FROM_HOME {{ background-color: #cffafe; color: #155e75; }}
+        .NO_DATA {{ background-color: #e2e8f0; color: #64748b; }}
         @media print {{
-            body {{ margin: 0; }}
             .no-print {{ display: none; }}
+            body {{ margin: 0; }}
         }}
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>WorkforceHub Attendance Statement</h1>
-        <p>Period: {filters.start_date} to {filters.end_date} | Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}</p>
+    <div class="no-print" style="margin-bottom: 15px;">
+        <button onclick="window.print()" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">🖨️ Print / Save as PDF</button>
     </div>
-    {dept_sections_html if dept_sections_html else '<p>No attendance records found for the selected period.</p>'}
+    <h1>WorkforceHub Attendance Statement</h1>
+    <div class="meta">
+        <strong>Period:</strong> {filters.start_date.strftime('%d-%b-%Y')} to {filters.end_date.strftime('%d-%b-%Y')} | 
+        <strong>Total Records:</strong> {len(rows)} | 
+        <strong>Generated:</strong> {datetime.now().strftime('%d-%b-%Y %H:%M')}
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Emp ID</th>
+                <th>Employee Name</th>
+                <th>Department</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Punch In</th>
+                <th>Punch Out</th>
+                <th>Total Hours</th>
+                <th>Remarks</th>
+            </tr>
+        </thead>
+        <tbody>
+"""
+        for r in rows:
+            html += f"""
+            <tr>
+                <td><code>{r.employee_code}</code></td>
+                <td>{r.employee_name}</td>
+                <td>{r.department_name}</td>
+                <td>{r.attendance_date.strftime('%Y-%m-%d')}</td>
+                <td><span class="badge {r.status.replace(' ', '_')}">{r.status}</span></td>
+                <td>{r.check_in}</td>
+                <td>{r.check_out}</td>
+                <td style="text-align: right;">{r.total_hours:.2f}h</td>
+                <td><small>{r.remarks}</small></td>
+            </tr>
+"""
+        html += """
+        </tbody>
+    </table>
 </body>
 </html>
 """

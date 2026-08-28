@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ReportFilter(BaseModel):
@@ -18,13 +18,13 @@ class AttendanceReportRow(BaseModel):
     designation: Optional[str] = "Staff"
     attendance_date: date
     status: str
-    check_in: str
-    check_out: str
-    total_hours: float
-    overtime_hours: float
-    late_minutes: int
-    early_departure_minutes: int
-    remarks: str
+    check_in: Optional[str] = "-"
+    check_out: Optional[str] = "-"
+    total_hours: Optional[float] = 0.0
+    overtime_hours: Optional[float] = 0.0
+    late_minutes: Optional[int] = 0
+    early_departure_minutes: Optional[int] = 0
+    remarks: Optional[str] = ""
 
 
 class EmployeeAttendanceSummaryRow(BaseModel):

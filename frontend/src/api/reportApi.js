@@ -36,38 +36,38 @@ export const reportApi = {
     try {
       const res = await apiClient.get(endpoint, {
         params,
-        responseType: format === 'json' ? 'json' : 'blob',
+        responseType: 'blob',
       });
-
-      if (format === 'html') {
-        const blob = new Blob([res.data], { type: 'text/html' });
-        const url = window.URL.createObjectURL(blob);
-        window.open(url, '_blank');
-        return;
-      }
 
       const extensions = {
         excel: 'xlsx',
         csv: 'csv',
         json: 'json',
+        html: 'html',
       };
       const mimeTypes = {
         excel: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         csv: 'text/csv',
         json: 'application/json',
+        html: 'text/html',
       };
 
-      const rawData = format === 'json' ? JSON.stringify(res.data, null, 2) : res.data;
-      const blob = new Blob([rawData], {
+      const blob = new Blob([res.data], {
         type: mimeTypes[format] || 'application/octet-stream',
       });
 
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
+      const disposition = res.headers['content-disposition'] || '';
+      const filenameMatch = disposition.match(/filename\*?=(?:UTF-8''|"?)([^";]+)/i);
       const start = params.start_date || 'report';
       const end = params.end_date || 'report';
-      link.download = `attendance_statement_${start}_to_${end}.${extensions[format] || 'dat'}`;
+      link.download = filenameMatch?.[1] || `attendance_statement_${start}_to_${end}.${extensions[format] || 'dat'}`;
+      if (format === 'html') {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -77,9 +77,10 @@ export const reportApi = {
         const errText = await err.response.data.text();
         try {
           const errJson = JSON.parse(errText);
-          throw new Error(errJson.detail || errJson.message || 'Export generation failed');
+          err.message = errJson.detail || errJson.message || 'Export generation failed';
         } catch (e) {
-          throw new Error(errText || 'Export generation failed');
+          if (e === err) throw e;
+          err.message = errText || 'Export generation failed';
         }
       }
       throw err;

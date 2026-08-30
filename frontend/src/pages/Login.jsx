@@ -120,25 +120,7 @@ export const Login = () => {
               <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
               <span>Default Accounts (Click to fill):</span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('Rajavelu', 'Rajavelu@123')}
-                className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700 text-left transition-colors"
-              >
-                <div className="font-semibold text-slate-800 dark:text-slate-200">Admin (Rajavelu)</div>
-                <div className="font-mono text-[10px] text-slate-500">Rajavelu@123</div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('Rajavel', 'Admin@123456')}
-                className="p-2 rounded-xl bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 border border-slate-200/80 dark:border-slate-700 text-left transition-colors"
-              >
-                <div className="font-semibold text-slate-800 dark:text-slate-200">Super Admin</div>
-                <div className="font-mono text-[10px] text-slate-500">Admin@123456</div>
-              </button>
-            </div>
+           
           </div>
         </div>
       </div>

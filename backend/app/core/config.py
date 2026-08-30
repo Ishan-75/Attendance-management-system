@@ -1,5 +1,5 @@
 from typing import List, Union
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import json
 import os
@@ -19,10 +19,17 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8 hours for manager/admin session
 
-    # CORS
+    # CORS Configuration
     FRONTEND_URL: str = "http://localhost:5173"
     BACKEND_URL: str = "http://localhost:8000"
-    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:5173", "http://localhost:3000", "*", "https://*.vercel.app"]
+    CORS_ORIGINS: Union[List[str], str] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "https://attendance-management-system-psi-nine.vercel.app",
+        "https://attendance-management-system-ps1-nine.vercel.app",
+    ]
+    CORS_ORIGIN_REGEX: str = r"^https:\/\/([a-zA-Z0-9_-]+\.)?vercel\.app$"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -40,7 +47,7 @@ class Settings(BaseSettings):
     APP_TIMEZONE: str = "Asia/Kolkata"
 
     # Rate Limiting
-    AUTH_RATE_LIMIT_MAX_REQUESTS: int = 10
+    AUTH_RATE_LIMIT_MAX_REQUESTS: int = 30
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # Account Lockout

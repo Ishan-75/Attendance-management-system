@@ -43,17 +43,21 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# 1. Security Headers Middleware
+# 1. Security Headers Middleware (inner)
 app.add_middleware(SecurityHeadersMiddleware)
 
-# 2. CORS Middleware
+# 2. CORS Middleware (outermost, intercepts all OPTIONS and preflight requests)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [settings.CORS_ORIGINS],
+    allow_origins=[
+        "https://attendance-management-system-psi-nine.vercel.app",
+        "http://localhost:5173",
+    ],
+    allow_origin_regex=getattr(settings, "CORS_ORIGIN_REGEX", r"^https:\/\/([a-zA-Z0-9_-]+\.)?vercel\.app$"),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "Authorization"],
 )
 
 # 3. Setup sanitized exception handlers

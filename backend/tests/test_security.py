@@ -70,3 +70,15 @@ def test_manager_can_manage_departments(client, manager_headers):
     # Delete department as manager
     del_res = client.delete(f"/api/v1/departments/{dept_id}", headers=manager_headers)
     assert del_res.status_code == 200
+
+
+def test_cors_preflight_for_vercel_deployments(client):
+    headers = {
+        "Origin": "https://attendance-management-system-psi-nine.vercel.app",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,authorization"
+    }
+    res = client.options("/api/v1/auth/login", headers=headers)
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-origin") == "https://attendance-management-system-psi-nine.vercel.app"
+    assert res.headers.get("access-control-allow-credentials") == "true"

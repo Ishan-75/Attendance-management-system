@@ -79,9 +79,9 @@ class SQLiteBackupService(BaseBackupService):
 
     def get_backup_path(self, backup_id: str) -> str:
         clean_id = self._sanitize_id(backup_id)
-        target_path = os.path.abspath(os.path.join(self.backup_dir, clean_id))
-        
-        if not target_path.startswith(os.path.abspath(self.backup_dir)):
+        backup_dir_abs = os.path.abspath(self.backup_dir)
+        target_path = os.path.abspath(os.path.join(backup_dir_abs, clean_id))
+        if os.path.commonpath([backup_dir_abs, target_path]) != backup_dir_abs:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Access denied")
 
         if not os.path.exists(target_path):
@@ -242,9 +242,9 @@ class MySQLBackupService(BaseBackupService):
 
     def get_backup_path(self, backup_id: str) -> str:
         clean_id = self._sanitize_id(backup_id)
-        target_path = os.path.abspath(os.path.join(self.backup_dir, clean_id))
-
-        if not target_path.startswith(os.path.abspath(self.backup_dir)):
+        backup_dir_abs = os.path.abspath(self.backup_dir)
+        target_path = os.path.abspath(os.path.join(backup_dir_abs, clean_id))
+        if os.path.commonpath([backup_dir_abs, target_path]) != backup_dir_abs:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Access denied")
 
         if not os.path.exists(target_path):

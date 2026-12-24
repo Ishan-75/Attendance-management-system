@@ -12,7 +12,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
-        value: '["*","https://*.vercel.app"]'
+        value: '["https://attendance-management-system-psi-nine.vercel.app"]'
       - key: APP_TIMEZONE
         value: Asia/Kolkata
       - key: SMTP_HOST

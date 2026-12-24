@@ -33,13 +33,15 @@ async def lifespan(app: FastAPI):
     logger.info("Application shutting down...")
 
 
+is_production = settings.ENVIRONMENT.lower() == "production"
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description="Enterprise Employee Attendance Management System API",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    docs_url=f"{settings.API_V1_STR}/docs",
-    redoc_url=f"{settings.API_V1_STR}/redoc",
+    openapi_url=None if is_production else f"{settings.API_V1_STR}/openapi.json",
+    docs_url=None if is_production else f"{settings.API_V1_STR}/docs",
+    redoc_url=None if is_production else f"{settings.API_V1_STR}/redoc",
     lifespan=lifespan
 )
 
@@ -47,18 +49,17 @@ app = FastAPI(
 app.add_middleware(SecurityHeadersMiddleware)
 
 # 2. CORS Middleware (outermost, intercepts all OPTIONS and preflight requests)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "https://attendance-management-system-psi-nine.vercel.app",
-        "http://localhost:5173",
-    ],
-    allow_origin_regex=getattr(settings, "CORS_ORIGIN_REGEX", r"^https:\/\/([a-zA-Z0-9_-]+\.)?vercel\.app$"),
+cors_kwargs = dict(
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-    allow_headers=["*"],
-    expose_headers=["Content-Disposition", "Authorization"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"],
+    expose_headers=["Content-Disposition"],
 )
+if settings.CORS_ORIGIN_REGEX:
+    cors_kwargs["allow_origin_regex"] = settings.CORS_ORIGIN_REGEX
+
+app.add_middleware(CORSMiddleware, **cors_kwargs)
 
 # 3. Setup sanitized exception handlers
 setup_exception_handlers(app)

@@ -17,6 +17,7 @@ export const Topbar = ({ onOpenSidebar }) => {
         <button
           type="button"
           onClick={onOpenSidebar}
+          aria-label="Open navigation menu"
           className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition-colors"
         >
           <Menu className="w-5 h-5" />
@@ -72,6 +73,7 @@ export const Topbar = ({ onOpenSidebar }) => {
         <button
           onClick={toggleTheme}
           title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
         >
           {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
@@ -81,7 +83,7 @@ export const Topbar = ({ onOpenSidebar }) => {
         <div className="flex items-center gap-3 pl-2 border-l border-slate-200 dark:border-slate-800">
           <div className="flex flex-col items-end">
             <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-              {user?.full_name || user?.username || 'Rajavel'}
+              {user?.full_name || user?.username || 'User'}
             </span>
             <span className="text-[10px] text-slate-400 dark:text-slate-500">
               {user?.email}
@@ -89,7 +91,7 @@ export const Topbar = ({ onOpenSidebar }) => {
           </div>
 
           <div className="w-8 h-8 rounded-full bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center font-bold text-xs">
-            {user?.full_name ? user.full_name.charAt(0).toUpperCase() : (user?.username ? user.username.charAt(0).toUpperCase() : 'R')}
+            {user?.full_name ? user.full_name.charAt(0).toUpperCase() : (user?.username ? user.username.charAt(0).toUpperCase() : 'U')}
           </div>
         </div>
       </div>

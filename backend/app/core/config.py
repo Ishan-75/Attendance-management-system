@@ -26,10 +26,12 @@ class Settings(BaseSettings):
         "http://localhost:5173",
         "http://localhost:3000",
         "http://localhost:8000",
+        "http://localhost",
+        "capacitor://localhost",
         "https://attendance-management-system-psi-nine.vercel.app",
-        "https://attendance-management-system-ps1-nine.vercel.app",
     ]
-    CORS_ORIGIN_REGEX: str = r"^https:\/\/([a-zA-Z0-9_-]+\.)?vercel\.app$"
+    # Opt-in only: leave empty in production so arbitrary *.vercel.app sites cannot make credentialed requests
+    CORS_ORIGIN_REGEX: str = ""
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
@@ -47,7 +49,7 @@ class Settings(BaseSettings):
     APP_TIMEZONE: str = "Asia/Kolkata"
 
     # Rate Limiting
-    AUTH_RATE_LIMIT_MAX_REQUESTS: int = 30
+    AUTH_RATE_LIMIT_MAX_REQUESTS: int = 10
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # Account Lockout

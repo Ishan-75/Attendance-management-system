@@ -28,7 +28,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
     {
       title: 'Workforce',
       items: [
-        { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
         { name: 'Attendance Sheet', path: '/attendance', icon: CalendarCheck },
         { name: 'Employees', path: '/employees', icon: Users },
         { name: 'Leave Requests', path: '/leaves', icon: CalendarDays },

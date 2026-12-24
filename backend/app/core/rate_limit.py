@@ -27,7 +27,7 @@ def check_auth_rate_limit(request: Request) -> None:
 
     now = time.time()
     window = settings.AUTH_RATE_LIMIT_WINDOW_SECONDS
-    max_requests = max(30, settings.AUTH_RATE_LIMIT_MAX_REQUESTS)
+    max_requests = max(1, settings.AUTH_RATE_LIMIT_MAX_REQUESTS)
 
     # Clean old requests outside window
     timestamps = _rate_limit_store[client_ip]

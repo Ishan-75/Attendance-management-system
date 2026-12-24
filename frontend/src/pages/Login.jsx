@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
-import { CalendarCheck, Lock, User, AlertCircle, ShieldCheck } from 'lucide-react';
+import { CalendarCheck, Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export const Login = () => {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
@@ -17,7 +17,8 @@ export const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || '/';
+  const rawFrom = location.state?.from?.pathname;
+  const from = rawFrom && rawFrom !== '/' && rawFrom !== '/login' ? rawFrom : '/dashboard';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -35,12 +36,6 @@ export const Login = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleQuickFill = (u, p) => {
-    setUsernameOrEmail(u);
-    setPassword(p);
-    setErrorMsg('');
   };
 
   return (
@@ -75,7 +70,7 @@ export const Login = () => {
               type="text"
               required
               icon={User}
-              placeholder="e.g. Rajavelu or rajavelu@gmail.com"
+              placeholder="Enter your username or email"
               value={usernameOrEmail}
               onChange={(e) => setUsernameOrEmail(e.target.value)}
             />
@@ -114,13 +109,14 @@ export const Login = () => {
             </Button>
           </form>
 
-          {/* Quick Credential Hints */}
-          <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-            <div className="flex items-center gap-1.5 mb-2 font-medium text-slate-700 dark:text-slate-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-blue-500" />
-              <span>Default Accounts (Click to fill):</span>
-            </div>
-           
+          <div className="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 text-center">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Back to Home
+            </Link>
           </div>
         </div>
       </div>

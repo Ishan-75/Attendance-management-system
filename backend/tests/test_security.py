@@ -82,3 +82,51 @@ def test_cors_preflight_for_vercel_deployments(client):
     assert res.status_code == 200
     assert res.headers.get("access-control-allow-origin") == "https://attendance-management-system-psi-nine.vercel.app"
     assert res.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_cors_rejects_untrusted_vercel_origin(client):
+    headers = {
+        "Origin": "https://evil-attacker-site.vercel.app",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,authorization"
+    }
+    res = client.options("/api/v1/auth/login", headers=headers)
+    assert res.headers.get("access-control-allow-origin") is None
+
+
+def test_csv_formula_neutralization():
+    from app.services.report_service import ReportService
+    assert ReportService._sanitize_csv_cell("=CMD|' /C calc'!A0") == "'=CMD|' /C calc'!A0"
+    assert ReportService._sanitize_csv_cell("+1+1") == "'+1+1"
+    assert ReportService._sanitize_csv_cell("Normal Name") == "Normal Name"
+
+
+def test_html_report_escapes_script_tags(client, manager_headers, db_session):
+    from app.models.department import Department
+    dept = db_session.query(Department).first()
+    if not dept:
+        dept = Department(name="QA", description="QA team", is_active=True)
+        db_session.add(dept)
+        db_session.commit()
+
+    # Create an employee with XSS payload in name
+    create_res = client.post("/api/v1/employees", json={
+        "first_name": "<script>alert(1)</script>",
+        "last_name": "Jane",
+        "email": "xss-test@example.com",
+        "phone": "9999999999",
+        "department_id": dept.id,
+        "designation": "Tester",
+        "joining_date": "2026-01-01",
+        "employment_type": "FULL_TIME",
+        "status": "ACTIVE"
+    }, headers=manager_headers)
+    assert create_res.status_code == 201
+
+    res = client.get(
+        "/api/v1/reports/export-html?start_date=2026-01-01&end_date=2026-01-02",
+        headers=manager_headers
+    )
+    assert res.status_code == 200
+    assert "<script>alert(1)</script>" not in res.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in res.text

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://attendance-management-system-psi-nine.vercel.app/sitemap.xml

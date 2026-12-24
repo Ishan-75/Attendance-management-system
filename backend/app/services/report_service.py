@@ -1,4 +1,5 @@
 import csv
+import html
 import io
 import json
 import calendar
@@ -113,6 +114,13 @@ class ReportService:
         return setting.value if setting else default
 
     @staticmethod
+    def _sanitize_csv_cell(value: Any) -> Any:
+        """Prevent CSV/spreadsheet formula injection by prefixing risky leading chars."""
+        if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+            return f"'{value}"
+        return value
+
+    @staticmethod
     def export_attendance_csv(
         db: Session,
         filters: ReportFilter
@@ -142,19 +150,19 @@ class ReportService:
 
         for row in rows:
             writer.writerow([
-                row.department_name,
-                row.employee_code,
-                row.employee_name,
-                row.designation,
+                ReportService._sanitize_csv_cell(row.department_name),
+                ReportService._sanitize_csv_cell(row.employee_code),
+                ReportService._sanitize_csv_cell(row.employee_name),
+                ReportService._sanitize_csv_cell(row.designation),
                 row.attendance_date.strftime("%Y-%m-%d"),
-                row.status,
-                row.check_in,
-                row.check_out,
+                ReportService._sanitize_csv_cell(row.status),
+                ReportService._sanitize_csv_cell(row.check_in),
+                ReportService._sanitize_csv_cell(row.check_out),
                 f"{row.total_hours:.2f}",
                 f"{row.overtime_hours:.2f}",
                 row.late_minutes,
                 row.early_departure_minutes,
-                row.remarks
+                ReportService._sanitize_csv_cell(row.remarks)
             ])
 
         output.seek(0)
@@ -569,7 +577,7 @@ class ReportService:
         """Generate clean, printable HTML report view with CSS styles."""
         rows = ReportService.get_attendance_report(db, filters)
         
-        html = f"""<!DOCTYPE html>
+        html_content = f"""<!DOCTYPE html>
 <html>
 <head>
     <meta charset="utf-8">
@@ -624,23 +632,32 @@ class ReportService:
         <tbody>
 """
         for r in rows:
-            html += f"""
+            emp_code = html.escape(str(r.employee_code or ""))
+            emp_name = html.escape(str(r.employee_name or ""))
+            dept_name = html.escape(str(r.department_name or ""))
+            status_text = html.escape(str(r.status or ""))
+            status_class = html.escape(str(r.status or "").replace(" ", "_"))
+            check_in = html.escape(str(r.check_in or ""))
+            check_out = html.escape(str(r.check_out or ""))
+            remarks = html.escape(str(r.remarks or ""))
+            html_out_row = f"""
             <tr>
-                <td><code>{r.employee_code}</code></td>
-                <td>{r.employee_name}</td>
-                <td>{r.department_name}</td>
+                <td><code>{emp_code}</code></td>
+                <td>{emp_name}</td>
+                <td>{dept_name}</td>
                 <td>{r.attendance_date.strftime('%Y-%m-%d')}</td>
-                <td><span class="badge {r.status.replace(' ', '_')}">{r.status}</span></td>
-                <td>{r.check_in}</td>
-                <td>{r.check_out}</td>
+                <td><span class="badge {status_class}">{status_text}</span></td>
+                <td>{check_in}</td>
+                <td>{check_out}</td>
                 <td style="text-align: right;">{r.total_hours:.2f}h</td>
-                <td><small>{r.remarks}</small></td>
+                <td><small>{remarks}</small></td>
             </tr>
 """
-        html += """
+            html_content += html_out_row
+        html_content += """
         </tbody>
     </table>
 </body>
 </html>
 """
-        return html
+        return html_content

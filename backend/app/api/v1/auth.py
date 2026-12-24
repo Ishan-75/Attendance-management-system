@@ -12,6 +12,7 @@ from app.schemas.auth import (
 from app.schemas.user import UserResponse
 from app.schemas.common import APIResponse
 from app.services.auth_service import AuthService
+from app.core.config import settings
 from app.core.rate_limit import check_auth_rate_limit
 from app.api.v1.deps import get_current_user, get_client_ip, get_user_agent
 from app.models.user import User
@@ -36,7 +37,7 @@ def login(
         data=TokenResponse(
             access_token=token,
             token_type="bearer",
-            expires_in=480 * 60,
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
             user=UserResponse.model_validate(user)
         )
     )
@@ -96,6 +97,7 @@ def change_password(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    check_auth_rate_limit(request)
     ip = get_client_ip(request)
     AuthService.change_password(db, current_user, change_data, ip_address=ip)
     return APIResponse(success=True, message="Password updated successfully", data=True)

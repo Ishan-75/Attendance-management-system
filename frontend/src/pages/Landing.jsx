@@ -86,20 +86,20 @@ export const Landing = () => {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl">
               <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 mb-6">
-                ShiftHorizon Workforce &amp; Attendance Suite
+                ShiftHorizon &middot; Smart Workforce Management
               </p>
               <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-                ShiftHorizon: Employee Attendance Management System
+                ShiftHorizon AMS — Smart Workforce Management
               </h1>
               <p className="mt-5 text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-                Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports from one secure web workspace built for administrators and managers.
+                Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon AMS — built for administrators and managers.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   to="/login"
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-500/20 transition-colors"
                 >
-                  Open ShiftHorizon Portal
+                  Open ShiftHorizon AMS
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
@@ -163,7 +163,7 @@ export const Landing = () => {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How ShiftHorizon Works
+                How ShiftHorizon AMS Works
               </h2>
               <p className="mt-3 text-slate-600 dark:text-slate-400">
                 All private workforce records stay protected behind authenticated administrator and manager accounts.

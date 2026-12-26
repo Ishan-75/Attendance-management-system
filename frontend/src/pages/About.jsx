@@ -29,10 +29,10 @@ export const About = () => {
 
           <header className="mb-10">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
-              About ShiftHorizon
+              About ShiftHorizon AMS
             </h1>
             <p className="mt-4 text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-              ShiftHorizon is an employee attendance and workforce operations web application designed to replace manual tracking sheets with a structured, auditable, and role-protected system.
+              ShiftHorizon AMS by ShiftHorizon is a smart workforce management and employee attendance web application designed to replace manual tracking sheets with a structured, auditable, and role-protected system.
             </p>
           </header>
 
@@ -47,7 +47,7 @@ export const About = () => {
                 </h2>
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                ShiftHorizon combines a responsive React, Vite, and Tailwind CSS frontend with a Python FastAPI backend and SQLAlchemy relational database layer. This separation keeps business rules, calculations, authentication, and data validation strictly on the server while delivering a fast interface for managers and administrators.
+                ShiftHorizon AMS combines a responsive React, Vite, and Tailwind CSS frontend with a Python FastAPI backend and SQLAlchemy relational database layer. This separation keeps business rules, calculations, authentication, and data validation strictly on the server while delivering a fast interface for managers and administrators.
               </p>
             </section>
 
@@ -76,7 +76,7 @@ export const About = () => {
                 to="/login"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
               >
-                Sign In to ShiftHorizon
+                Sign In to ShiftHorizon AMS
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>

@@ -76,15 +76,19 @@ export const Sidebar = ({ isOpen, onClose }) => {
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-100 dark:border-slate-800">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-            <CalendarCheck className="w-5 h-5" />
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="ShiftHorizon AMS logo"
+            width="36"
+            height="36"
+            className="w-9 h-9 rounded-xl shadow-md shadow-blue-500/20 shrink-0"
+          />
           <div>
             <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-              ShiftHorizon
+              ShiftHorizon AMS
             </h1>
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-              Attendance Suite
+              Smart Workforce Management
             </span>
           </div>
         </div>

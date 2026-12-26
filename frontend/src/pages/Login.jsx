@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
-import { CalendarCheck, Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
 
 export const Login = () => {
   const [usernameOrEmail, setUsernameOrEmail] = useState('');
@@ -43,13 +43,20 @@ export const Login = () => {
       <div className="w-full max-w-md">
         {/* Brand Card */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white shadow-xl shadow-blue-500/25 mb-4">
-            <CalendarCheck className="w-7 h-7" />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            ShiftHorizon
-          </h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <img
+            src="/favicon.svg"
+            alt="ShiftHorizon AMS logo"
+            width="56"
+            height="56"
+            className="inline-block w-14 h-14 rounded-2xl shadow-xl shadow-blue-500/25 mb-4"
+          />
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            ShiftHorizon AMS
+          </h1>
+          <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-1">
+            Smart Workforce Management
+          </p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
             Sign in to access your administrative workspace
           </p>
         </div>

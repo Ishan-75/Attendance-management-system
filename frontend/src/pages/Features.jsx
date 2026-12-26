@@ -123,10 +123,10 @@ export const Features = () => {
 
           <header className="max-w-3xl mb-12">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
-              ShiftHorizon Features &amp; Modules
+              ShiftHorizon AMS Features &amp; Modules
             </h1>
             <p className="mt-4 text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every module in ShiftHorizon focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
+              Every module in ShiftHorizon AMS focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
             </p>
           </header>
 
@@ -161,14 +161,14 @@ export const Features = () => {
             <div>
               <h2 className="text-xl font-bold">Ready to access your workspace?</h2>
               <p className="mt-1 text-blue-100 text-sm">
-                Sign in with your administrator or manager account to open the ShiftHorizon dashboard.
+                Sign in with your administrator or manager account to open the ShiftHorizon AMS dashboard.
               </p>
             </div>
             <Link
               to="/login"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-blue-700 font-semibold text-sm hover:bg-blue-50 transition-colors shrink-0"
             >
-              Sign In to ShiftHorizon
+              Sign In to ShiftHorizon AMS
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </section>

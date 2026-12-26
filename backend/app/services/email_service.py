@@ -1,3 +1,4 @@
+import html as html_lib
 import logging
 import smtplib
 from datetime import datetime, timezone
@@ -43,14 +44,14 @@ class EmailService:
 
         try:
             msg = MIMEMultipart("alternative")
-            msg["Subject"] = "Attendance Management System - SMTP Test"
+            msg["Subject"] = "ShiftHorizon - SMTP Test"
             msg["From"] = f"{settings.SMTP_FROM_NAME} <{settings.SMTP_FROM_EMAIL}>"
             msg["To"] = recipient
 
-            plain_text = f"""Attendance Management System - SMTP Test
+            plain_text = f"""ShiftHorizon - SMTP Test
 
 SMTP configuration is working correctly.
-This is a test email from the Attendance Management System.
+This is a test email from ShiftHorizon.
 
 Server Timestamp: {server_timestamp}
 SMTP Host: {settings.SMTP_HOST}:{settings.SMTP_PORT}
@@ -59,7 +60,7 @@ Authenticated User: {settings.SMTP_USERNAME}
             html_content = f"""
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
                 <div style="border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 16px;">
-                    <h2 style="color: #1e3a8a; margin: 0;">Attendance Management System</h2>
+                    <h2 style="color: #1e3a8a; margin: 0;">ShiftHorizon</h2>
                     <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Official SMTP Configuration Test</p>
                 </div>
                 <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px; margin-bottom: 16px;">
@@ -144,12 +145,13 @@ Authenticated User: {settings.SMTP_USERNAME}
 
     @classmethod
     def send_verification_email(cls, to_email: str, username: str, token: str) -> bool:
+        safe_user = html_lib.escape(str(username or ""))
         verify_url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
-        subject = "Verify Your Account - Attendance Management System"
+        subject = "Verify Your Account - ShiftHorizon"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <h2 style="color: #2563eb;">Welcome, {username}!</h2>
-            <p>Thank you for registering with the Attendance Management System. Please verify your email address by clicking the button below:</p>
+            <h2 style="color: #2563eb;">Welcome, {safe_user}!</h2>
+            <p>Thank you for registering with ShiftHorizon. Please verify your email address by clicking the button below:</p>
             <div style="margin: 24px 0;">
                 <a href="{verify_url}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Verify Email Address</a>
             </div>
@@ -161,12 +163,13 @@ Authenticated User: {settings.SMTP_USERNAME}
 
     @classmethod
     def send_password_reset_email(cls, to_email: str, username: str, token: str) -> bool:
+        safe_user = html_lib.escape(str(username or ""))
         reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-        subject = "Password Reset Request - Attendance Management System"
+        subject = "Password Reset Request - ShiftHorizon"
         html = f"""
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
             <h2 style="color: #2563eb;">Password Reset Request</h2>
-            <p>Hello {username},</p>
+            <p>Hello {safe_user},</p>
             <p>We received a request to reset your password. Click the button below to set a new password:</p>
             <div style="margin: 24px 0;">
                 <a href="{reset_url}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>

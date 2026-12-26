@@ -81,7 +81,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
           </div>
           <div>
             <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-              WorkforceHub
+              ShiftHorizon
             </h1>
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
               Attendance Suite

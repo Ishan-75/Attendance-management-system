@@ -7,7 +7,7 @@ import os
 
 class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
-    PROJECT_NAME: str = "Employee Attendance Management System"
+    PROJECT_NAME: str = "ShiftHorizon"
     VERSION: str = "1.0.2"
     API_V1_STR: str = "/api/v1"
 
@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     SMTP_USERNAME: str = "attendancesystem55@gmail.com"
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "attendancesystem55@gmail.com"
-    SMTP_FROM_NAME: str = "Attendance Management System"
+    SMTP_FROM_NAME: str = "ShiftHorizon"
     SMTP_USE_TLS: bool = True
 
     # Backup Directory

@@ -2,18 +2,21 @@ import os
 import shutil
 import sqlite3
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
+from decimal import Decimal
+import json
 from typing import List, Optional, Any
 from abc import ABC, abstractmethod
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import inspect, text
+from app.db.base import Base
 from app.core.config import settings
 from app.models.user import User
 from app.models.audit_log import AuditAction
 from app.schemas.backup import BackupMetadata
 from app.services.audit_service import AuditService
-from app.db.session import RESOLVED_DATABASE_URL, is_mysql, is_sqlite, engine
+from app.db.session import RESOLVED_DATABASE_URL, is_mysql, is_sqlite, is_postgres, engine
 
 
 class BaseBackupService(ABC):
@@ -273,7 +276,7 @@ class MySQLBackupService(BaseBackupService):
         try:
             with open(target_path, "w", encoding="utf-8") as f:
                 f.write(f"-- --------------------------------------------------------\n")
-                f.write(f"-- WorkforceHub Attendance Management System Database Backup\n")
+                f.write(f"-- ShiftHorizon Attendance Management System Database Backup\n")
                 f.write(f"-- Central Database: Oracle Cloud MySQL HeatWave / MySQL\n")
                 f.write(f"-- Created by: {user.full_name} ({user.username})\n")
                 f.write(f"-- Timestamp: {datetime.now(timezone.utc).isoformat()}\n")
@@ -384,7 +387,186 @@ class MySQLBackupService(BaseBackupService):
             )
 
 
+class PostgreSQLBackupService(BaseBackupService):
+    """
+    Pure-Python PostgreSQL / Supabase backup service.
+    Exports parameterized JSON snapshots containing full table rows and resets sequences
+    safely on restore without requiring external 'pg_dump' binary.
+    """
+    TABLE_ORDER = [
+        "users", "departments", "holidays", "settings",
+        "employees", "attendance", "leaves", "audit_logs",
+        "devices", "sync_operations", "sync_conflicts",
+    ]
+
+    def __init__(self):
+        self.backup_dir = settings.BACKUP_DIR
+        os.makedirs(self.backup_dir, exist_ok=True)
+
+    def _format_size(self, size_bytes: int) -> str:
+        if size_bytes < 1024:
+            return f"{size_bytes} B"
+        elif size_bytes < 1024 * 1024:
+            return f"{size_bytes / 1024:.1f} KB"
+        return f"{size_bytes / (1024 * 1024):.2f} MB"
+
+    def _sanitize_id(self, backup_id: str) -> str:
+        clean_id = os.path.basename(backup_id)
+        if not re.match(r"^[\w\-. ]+$", clean_id):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid backup file name")
+        return clean_id
+
+    @staticmethod
+    def _json_default(obj: Any) -> Any:
+        if isinstance(obj, (datetime, date, time)):
+            return obj.isoformat()
+        if isinstance(obj, Decimal):
+            return float(obj)
+        return str(obj)
+
+    def list_backups(self) -> List[BackupMetadata]:
+        backups = []
+        if not os.path.exists(self.backup_dir):
+            return backups
+        for f in os.listdir(self.backup_dir):
+            if f.endswith((".json", ".sql", ".db")):
+                full_path = os.path.join(self.backup_dir, f)
+                stat = os.stat(full_path)
+                db_type = "postgresql" if f.endswith(".json") else ("mysql" if f.endswith(".sql") else "sqlite")
+                backups.append(
+                    BackupMetadata(
+                        id=f,
+                        filename=f,
+                        size_bytes=stat.st_size,
+                        size_human=self._format_size(stat.st_size),
+                        created_at=datetime.fromtimestamp(stat.st_mtime, timezone.utc),
+                        creator_name="Admin",
+                        db_type=db_type
+                    )
+                )
+        backups.sort(key=lambda b: b.created_at, reverse=True)
+        return backups
+
+    def get_backup_path(self, backup_id: str) -> str:
+        clean_id = self._sanitize_id(backup_id)
+        backup_dir_abs = os.path.abspath(self.backup_dir)
+        target_path = os.path.abspath(os.path.join(backup_dir_abs, clean_id))
+        if os.path.commonpath([backup_dir_abs, target_path]) != backup_dir_abs:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Access denied")
+        if not os.path.exists(target_path):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Backup file not found")
+        return target_path
+
+    def create_backup(self, db: Session, user: User, ip_address: Optional[str] = None) -> BackupMetadata:
+        timestamp_str = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+        backup_filename = f"shifthorizon_pg_backup_{timestamp_str}.json"
+        target_path = os.path.join(self.backup_dir, backup_filename)
+        try:
+            insp = inspect(db.bind)
+            existing = set(insp.get_table_names())
+            tables = [t for t in self.TABLE_ORDER if t in existing]
+            data: dict = {}
+            for t in tables:
+                rows = db.execute(text(f'SELECT * FROM "{t}"')).mappings().all()
+                data[t] = [dict(r) for r in rows]
+
+            payload = {
+                "application": "ShiftHorizon",
+                "db_type": "postgresql",
+                "created_by": user.username,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "tables": tables,
+                "data": data,
+            }
+            with open(target_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2, default=self._json_default, ensure_ascii=False)
+
+            stat = os.stat(target_path)
+            meta = BackupMetadata(
+                id=backup_filename,
+                filename=backup_filename,
+                size_bytes=stat.st_size,
+                size_human=self._format_size(stat.st_size),
+                created_at=datetime.now(timezone.utc),
+                creator_name=user.full_name,
+                db_type="postgresql"
+            )
+            AuditService.log(
+                db,
+                action=AuditAction.BACKUP_CREATED,
+                description=f"Created PostgreSQL backup: {backup_filename} ({meta.size_human})",
+                user_id=user.id,
+                entity_type="Backup",
+                entity_id=backup_filename,
+                new_value={"filename": backup_filename, "size": stat.st_size},
+                ip_address=ip_address
+            )
+            db.commit()
+            return meta
+        except Exception as e:
+            if os.path.exists(target_path):
+                os.remove(target_path)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to create PostgreSQL backup: {str(e)}"
+            )
+
+    def restore_backup(self, db: Session, backup_id: str, user: User, ip_address: Optional[str] = None) -> bool:
+        backup_path = self.get_backup_path(backup_id)
+        if not backup_path.endswith(".json"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="PostgreSQL restore requires a ShiftHorizon JSON snapshot backup."
+            )
+        # Take safety snapshot before mutating
+        self.create_backup(db, user, ip_address=ip_address)
+        try:
+            with open(backup_path, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+
+            data = payload.get("data", {})
+            tables = [t for t in self.TABLE_ORDER if t in data and t in Base.metadata.tables]
+            if not tables:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Backup contains no recognized tables.")
+
+            # Truncate in reverse FK order, then reinsert in parent-first order
+            quoted = ", ".join(f'"{t}"' for t in reversed(tables))
+            db.execute(text(f"TRUNCATE TABLE {quoted} RESTART IDENTITY CASCADE"))
+            for t in tables:
+                rows = data[t]
+                if rows:
+                    db.execute(Base.metadata.tables[t].insert(), rows)
+                if "id" in Base.metadata.tables[t].c:
+                    db.execute(text(
+                        f"SELECT setval(pg_get_serial_sequence('\"{t}\"', 'id'), "
+                        f"COALESCE((SELECT MAX(id) FROM \"{t}\"), 1), (SELECT COUNT(*) > 0 FROM \"{t}\"))"
+                    ))
+
+            AuditService.log(
+                db,
+                action=AuditAction.BACKUP_RESTORED,
+                description=f"Restored PostgreSQL database from backup {backup_id}.",
+                user_id=user.id,
+                entity_type="Backup",
+                entity_id=backup_id,
+                ip_address=ip_address
+            )
+            db.commit()
+            return True
+        except HTTPException:
+            db.rollback()
+            raise
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to restore PostgreSQL backup {backup_id}: {str(e)}"
+            )
+
+
 def get_backup_service() -> BaseBackupService:
+    if is_postgres:
+        return PostgreSQLBackupService()
     if is_mysql:
         return MySQLBackupService()
     return SQLiteBackupService()

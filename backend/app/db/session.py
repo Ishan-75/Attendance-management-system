@@ -10,17 +10,15 @@ from app.core.config import settings
 def get_resolved_database_config() -> Tuple[str, Dict[str, Any]]:
     """
     Resolve DATABASE_URL and connect_args cleanly.
-    - If using SQLite with a relative path (e.g. sqlite:///./data/attendance.db),
-      resolve it stably relative to the backend root directory so that working directory
-      differences between local development and Render production never create disconnected DB files.
-    - If using Cloud MySQL (Aiven, Oracle Cloud MySQL HeatWave, AWS RDS, GCP Cloud SQL):
-      Clean up query params (such as ?ssl-mode=REQUIRED or ?ssl_mode=REQUIRED) and configure
-      PyMySQL SSL context properly in connect_args so it never causes TypeError.
+    - SQLite: resolves relative paths stably against backend/.
+    - PostgreSQL (Supabase / Render / Neon): normalizes postgres:// and postgresql://
+      to postgresql+psycopg:// and enforces sslmode=require for non-local hosts unless set.
+    - MySQL (Aiven / Oracle Cloud / RDS): kept for migration & rollback compatibility.
     """
     raw_url = settings.DATABASE_URL.strip() if settings.DATABASE_URL else "sqlite:///./data/attendance.db"
 
     if raw_url.startswith("sqlite:///./") or raw_url.startswith("sqlite:///.\\"):
-        rel_path = raw_url.split("sqlite:///", 1)[1]  # e.g. './data/attendance.db'
+        rel_path = raw_url.split("sqlite:///", 1)[1]
         backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         abs_db_path = os.path.abspath(os.path.join(backend_dir, rel_path))
         os.makedirs(os.path.dirname(abs_db_path), exist_ok=True)
@@ -34,7 +32,32 @@ def get_resolved_database_config() -> Tuple[str, Dict[str, Any]]:
             os.makedirs(db_dir, exist_ok=True)
         return raw_url, {"check_same_thread": False}
 
-    elif raw_url.startswith("mysql://") or raw_url.startswith("mysql+pymysql://"):
+    elif raw_url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://")):
+        norm_url = raw_url
+        if norm_url.startswith("postgres://"):
+            norm_url = norm_url.replace("postgres://", "postgresql+psycopg://", 1)
+        elif norm_url.startswith("postgresql://"):
+            norm_url = norm_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+        parsed = urlparse(norm_url)
+        params = parse_qs(parsed.query)
+        is_local = parsed.hostname in {"localhost", "127.0.0.1", "::1", None}
+        if not is_local and "sslmode" not in {k.lower() for k in params}:
+            params["sslmode"] = ["require"]
+
+        flat_params = {k: v[0] if len(v) == 1 else v for k, v in params.items()}
+        new_query = urlencode(flat_params, doseq=True)
+        norm_url = urlunparse((
+            parsed.scheme,
+            parsed.netloc,
+            parsed.path,
+            parsed.params,
+            new_query,
+            parsed.fragment
+        ))
+        return norm_url, {}
+
+    elif raw_url.startswith(("mysql://", "mysql+pymysql://")):
         norm_url = raw_url
         if norm_url.startswith("mysql://"):
             norm_url = norm_url.replace("mysql://", "mysql+pymysql://", 1)
@@ -77,6 +100,7 @@ def get_resolved_database_config() -> Tuple[str, Dict[str, Any]]:
 RESOLVED_DATABASE_URL, DB_CONNECT_ARGS = get_resolved_database_config()
 is_sqlite = RESOLVED_DATABASE_URL.startswith("sqlite")
 is_mysql = RESOLVED_DATABASE_URL.startswith("mysql")
+is_postgres = RESOLVED_DATABASE_URL.startswith("postgresql")
 
 if is_sqlite:
     engine = create_engine(
@@ -85,7 +109,6 @@ if is_sqlite:
         echo=False
     )
 
-    # Enable foreign keys and WAL mode for SQLite
     @event.listens_for(engine, "connect")
     def set_sqlite_pragma(dbapi_connection, connection_record):
         cursor = dbapi_connection.cursor()
@@ -93,8 +116,26 @@ if is_sqlite:
         cursor.execute("PRAGMA journal_mode=WAL")
         cursor.close()
 
+elif is_postgres:
+    # Supabase PostgreSQL (compatible with direct connections and session/transaction poolers)
+    # Note: prepare_threshold=None disables psycopg3 prepared statements when using PgBouncer transaction pooler (port 6543)
+    pg_connect_args = dict(DB_CONNECT_ARGS)
+    if ":6543/" in RESOLVED_DATABASE_URL:
+        pg_connect_args["prepare_threshold"] = None
+
+    engine = create_engine(
+        RESOLVED_DATABASE_URL,
+        connect_args=pg_connect_args,
+        pool_size=5,
+        max_overflow=10,
+        pool_recycle=1800,
+        pool_pre_ping=True,
+        pool_timeout=30,
+        echo=False
+    )
+
 elif is_mysql:
-    # Central Production Database: Oracle Cloud MySQL / Aiven / RDS
+    # Legacy Aiven / MySQL support retained for migration & rollback
     engine = create_engine(
         RESOLVED_DATABASE_URL,
         connect_args=DB_CONNECT_ARGS,
@@ -107,7 +148,6 @@ elif is_mysql:
     )
 
 else:
-    # PostgreSQL / Other
     engine = create_engine(
         RESOLVED_DATABASE_URL,
         pool_size=10,

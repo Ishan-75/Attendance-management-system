@@ -18,6 +18,8 @@ import { Landing } from './pages/Landing';
 const lazyNamed = (importer, exportName) =>
   lazy(() => importer().then((mod) => ({ default: mod[exportName] })));
 
+const Features = lazyNamed(() => import('./pages/Features'), 'Features');
+const About = lazyNamed(() => import('./pages/About'), 'About');
 const Login = lazyNamed(() => import('./pages/Login'), 'Login');
 const ForgotPassword = lazyNamed(() => import('./pages/ForgotPassword'), 'ForgotPassword');
 const ResetPassword = lazyNamed(() => import('./pages/ResetPassword'), 'ResetPassword');
@@ -66,8 +68,10 @@ export const App = () => {
               <RouteMetaManager />
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
-                  {/* Public Indexable Route */}
+                  {/* Public Indexable Routes */}
                   <Route path="/" element={<HomeRoute />} />
+                  <Route path="/features" element={<Features />} />
+                  <Route path="/about" element={<About />} />
 
                   {/* Authentication Routes (noindex) */}
                   <Route path="/login" element={<Login />} />

@@ -38,7 +38,7 @@ is_production = settings.ENVIRONMENT.lower() == "production"
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="Enterprise Employee Attendance Management System API",
+    description="ShiftHorizon — Employee Attendance & Workforce Management System API",
     openapi_url=None if is_production else f"{settings.API_V1_STR}/openapi.json",
     docs_url=None if is_production else f"{settings.API_V1_STR}/docs",
     redoc_url=None if is_production else f"{settings.API_V1_STR}/redoc",

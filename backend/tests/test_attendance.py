@@ -135,7 +135,7 @@ def test_reports_multi_format_export(client, manager_headers):
     html_res = client.get("/api/v1/reports/export-html?start_date=2026-08-01&end_date=2026-08-31", headers=manager_headers)
     assert html_res.status_code == 200
     assert "text/html" in html_res.headers["content-type"]
-    assert "WorkforceHub" in html_res.text
+    assert "ShiftHorizon" in html_res.text
 
 
 def test_prejoining_dates_are_no_data_and_excluded_from_calendar_metrics(client, manager_headers, db_session):

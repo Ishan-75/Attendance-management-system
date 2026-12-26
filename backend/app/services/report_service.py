@@ -238,7 +238,7 @@ class ReportService:
         }
 
         # 1. Title Banner
-        ws1["A1"] = "WorkforceHub — Department Attendance & Punch Statement"
+        ws1["A1"] = "ShiftHorizon — Department Attendance & Punch Statement"
         ws1["A1"].font = title_font
         ws1["A2"] = f"Period: {filters.start_date.strftime('%d-%b-%Y')} to {filters.end_date.strftime('%d-%b-%Y')} | Generated: {datetime.now().strftime('%d-%b-%Y %H:%M')} | Total Records: {len(rows)}"
         ws1["A2"].font = sub_font
@@ -557,7 +557,7 @@ class ReportService:
 
         data = {
             "metadata": {
-                "title": "WorkforceHub Attendance Statement",
+                "title": "ShiftHorizon Attendance Statement",
                 "start_date": str(filters.start_date),
                 "end_date": str(filters.end_date),
                 "total_records": len(rows),
@@ -609,7 +609,7 @@ class ReportService:
     <div class="no-print" style="margin-bottom: 15px;">
         <button onclick="window.print()" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">🖨️ Print / Save as PDF</button>
     </div>
-    <h1>WorkforceHub Attendance Statement</h1>
+    <h1>ShiftHorizon Attendance Statement</h1>
     <div class="meta">
         <strong>Period:</strong> {filters.start_date.strftime('%d-%b-%Y')} to {filters.end_date.strftime('%d-%b-%Y')} | 
         <strong>Total Records:</strong> {len(rows)} | 

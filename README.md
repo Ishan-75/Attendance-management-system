@@ -1,4 +1,4 @@
-# 🏢 WorkforceHub — Enterprise Employee Attendance Management System
+# 🏢 ShiftHorizon — Employee Attendance Management System
 
 A complete, production-grade, secure, and audited **Employee Attendance Management System** built with **FastAPI (Python 3.13)**, **SQLAlchemy 2.0**, **PostgreSQL / SQLite**, and **React 18 (JSX + Vite + Tailwind CSS)**.
 

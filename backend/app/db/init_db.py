@@ -113,7 +113,7 @@ def init_db(db: Optional[Session] = None) -> None:
 
         # 5. Seed Configurable System Settings if missing
         default_settings = [
-            ("company_name", "WorkforceHub Enterprise", "Company or organization display name"),
+            ("company_name", "ShiftHorizon", "Company or organization display name"),
             ("shift_start_time", "09:00", "Standard work shift start time (HH:MM)"),
             ("shift_end_time", "18:00", "Standard work shift end time (HH:MM)"),
             ("break_duration_minutes", "60", "Total lunch and break duration in minutes"),

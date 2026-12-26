@@ -10,7 +10,7 @@ from alembic import context
 # Ensure app is in path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app.core.config import settings
+from app.db.session import RESOLVED_DATABASE_URL, is_sqlite as _is_sqlite
 from app.db.base import Base
 import app.models  # Ensure all models are registered
 
@@ -23,8 +23,8 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Set database URL dynamically from app settings (escape % for configparser)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL.replace("%", "%%"))
+# Set database URL dynamically from normalized app settings (escape % for configparser)
+config.set_main_option("sqlalchemy.url", RESOLVED_DATABASE_URL.replace("%", "%%"))
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -51,12 +51,14 @@ def run_migrations_online() -> None:
     configuration = config.get_section(config.config_ini_section)
     if configuration is None:
         configuration = {}
-    configuration["sqlalchemy.url"] = settings.DATABASE_URL
+    configuration["sqlalchemy.url"] = RESOLVED_DATABASE_URL
 
-    is_sqlite = settings.DATABASE_URL.startswith("sqlite")
+    is_sqlite = _is_sqlite
     connect_args = {}
     if is_sqlite:
         connect_args = {"check_same_thread": False}
+    elif ":6543/" in RESOLVED_DATABASE_URL:
+        connect_args = {"prepare_threshold": None}
 
     connectable = engine_from_config(
         configuration,

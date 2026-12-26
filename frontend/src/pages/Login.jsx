@@ -47,7 +47,7 @@ export const Login = () => {
             <CalendarCheck className="w-7 h-7" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            WorkforceHub Attendance
+            ShiftHorizon
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
             Sign in to access your administrative workspace

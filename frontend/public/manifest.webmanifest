@@ -1,0 +1,17 @@
+{
+  "name": "ShiftHorizon — Employee Attendance Management System",
+  "short_name": "ShiftHorizon",
+  "description": "Manage employee attendance, daily check-ins, working hours, leave requests, and attendance reports.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

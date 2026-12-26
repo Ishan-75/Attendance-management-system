@@ -59,6 +59,7 @@ cors_kwargs = dict(
 if settings.CORS_ORIGIN_REGEX:
     cors_kwargs["allow_origin_regex"] = settings.CORS_ORIGIN_REGEX
 
+logger.info("Configured CORS allow_origins=%s (regex=%s)", settings.CORS_ORIGINS, bool(settings.CORS_ORIGIN_REGEX))
 app.add_middleware(CORSMiddleware, **cors_kwargs)
 
 # 3. Setup sanitized exception handlers

@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8 hours for manager/admin session
 
     # CORS Configuration
-    FRONTEND_URL: str = "http://localhost:5173"
+    FRONTEND_URL: str = "https://attendance-management-system-psi-nine.vercel.app"
     BACKEND_URL: str = "http://localhost:8000"
     CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:5173",
@@ -36,14 +36,50 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        default_origins = [
+            "http://localhost:5173",
+            "http://localhost:3000",
+            "http://localhost:8000",
+            "http://localhost",
+            "capacitor://localhost",
+            "https://attendance-management-system-psi-nine.vercel.app",
+        ]
+        raw_items: List[str] = []
+
         if isinstance(v, str):
-            if v.startswith("[") and v.endswith("]"):
+            cleaned = v.strip()
+            # Handle env vars accidentally wrapped in outer quotes (e.g. '["https://..."]')
+            if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ("'", '"'):
+                cleaned = cleaned[1:-1].strip()
+            if cleaned.startswith("[") and cleaned.endswith("]"):
                 try:
-                    return json.loads(v)
+                    parsed = json.loads(cleaned)
+                    if isinstance(parsed, list):
+                        raw_items = [str(item) for item in parsed]
                 except Exception:
-                    pass
-            return [i.strip() for i in v.split(",") if i.strip()]
-        return v
+                    raw_items = [i for i in cleaned.strip("[]").split(",")]
+            else:
+                raw_items = [i for i in cleaned.split(",")]
+        elif isinstance(v, (list, tuple, set)):
+            raw_items = [str(item) for item in v]
+        else:
+            return default_origins
+
+        normalized: List[str] = []
+        for item in raw_items:
+            origin = item.strip().strip("'\"").strip().rstrip("/")
+            # Never allow wildcard origins (insecure with credentials and unsupported in host globs by Starlette)
+            if not origin or "*" in origin:
+                continue
+            if not origin.startswith(("http://", "https://", "capacitor://")):
+                continue
+            if origin not in normalized:
+                normalized.append(origin)
+
+        # Ensure the trusted production frontend & local dev origins work if env only had broken/wildcard entries
+        if not normalized:
+            return default_origins
+        return normalized
 
     # Timezone
     APP_TIMEZONE: str = "Asia/Kolkata"

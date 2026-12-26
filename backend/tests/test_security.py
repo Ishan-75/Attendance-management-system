@@ -91,7 +91,65 @@ def test_cors_rejects_untrusted_vercel_origin(client):
         "Access-Control-Request-Headers": "content-type,authorization"
     }
     res = client.options("/api/v1/auth/login", headers=headers)
+    assert res.status_code == 400
     assert res.headers.get("access-control-allow-origin") is None
+
+
+def test_cors_preflight_allows_localhost_5173(client):
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,authorization"
+    }
+    res = client.options("/api/v1/auth/login", headers=headers)
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    assert res.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_cors_origins_validator_handles_quoted_wildcards_and_trailing_slashes():
+    from app.core.config import Settings
+
+    # Legacy Render env value wrapped in single quotes with only wildcards -> falls back to explicit defaults
+    parsed = Settings.assemble_cors_origins("'[\"*\"]'")
+    assert "https://attendance-management-system-psi-nine.vercel.app" in parsed
+    assert "http://localhost:5173" in parsed
+    assert "*" not in parsed
+
+    # Wildcard subdomain entries dropped; trailing slashes stripped
+    parsed2 = Settings.assemble_cors_origins(
+        "https://attendance-management-system-psi-nine.vercel.app/, https://*.vercel.app, http://localhost:5173/"
+    )
+    assert parsed2 == [
+        "https://attendance-management-system-psi-nine.vercel.app",
+        "http://localhost:5173",
+    ]
+
+
+def test_cors_headers_present_on_post_login_and_401(client):
+    origin = "https://attendance-management-system-psi-nine.vercel.app"
+
+    # Invalid login POST returns 401 with ACAO header
+    bad_login = client.post(
+        "/api/v1/auth/login",
+        json={"username_or_email": "nobody", "password": "wrongpassword"},
+        headers={"Origin": origin},
+    )
+    assert bad_login.status_code == 401
+    assert bad_login.headers.get("access-control-allow-origin") == origin
+
+    # Protected endpoint without JWT returns 401 with ACAO header
+    unauth = client.get("/api/v1/employees", headers={"Origin": origin})
+    assert unauth.status_code == 401
+    assert unauth.headers.get("access-control-allow-origin") == origin
+
+
+def test_cors_headers_present_on_valid_login_and_protected_route(client, manager_headers):
+    origin = "https://attendance-management-system-psi-nine.vercel.app"
+    headers = {**manager_headers, "Origin": origin}
+    res = client.get("/api/v1/employees", headers=headers)
+    assert res.status_code == 200
+    assert res.headers.get("access-control-allow-origin") == origin
 
 
 def test_csv_formula_neutralization():

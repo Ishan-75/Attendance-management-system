@@ -1,18 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="ShiftHorizon AMS">
-  <title>ShiftHorizon AMS</title>
-  <defs>
-    <linearGradient id="sh-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2563eb" />
-      <stop offset="100%" stop-color="#4f46e5" />
-    </linearGradient>
-    <linearGradient id="sh-sun" x1="20" y1="22" x2="44" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fde68a" />
-      <stop offset="100%" stop-color="#ffffff" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#sh-bg)" />
-  <path d="M18 37a14 14 0 0 1 28 0" fill="url(#sh-sun)" />
-  <line x1="12" y1="40" x2="52" y2="40" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
-  <line x1="19" y1="47.5" x2="45" y2="47.5" stroke="#bfdbfe" stroke-width="3" stroke-linecap="round" />
-  <path d="M25.5 34.5l4.5 4.5 8.5-9.5" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="AMS">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 32L18.2 8.8C19 7 21 7 21.8 8.8L32 32" stroke="#170900" stroke-width="3.2" />
+    <path d="M13.5 23.5L18.2 28L27.5 18" stroke="#5E4831" stroke-width="3" />
+    <circle cx="20" cy="14" r="2.2" fill="#7E6D5B" stroke="none" />
+  </g>
 </svg>

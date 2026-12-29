@@ -15,12 +15,25 @@ from app.schemas.dashboard import (
     DashboardData
 )
 from app.schemas.leave import LeaveResponse
+from app.core.attendance_calc import (
+    calculate_attendance_percentage,
+    count_effective_present_from_statuses,
+    get_setting_value as get_canonical_setting,
+    is_counted_working_day,
+    parse_weekly_off_days,
+)
 from app.core.timezone import get_current_date
+from app.models.holiday import Holiday
+import calendar
 
 
 class DashboardService:
     @staticmethod
-    def get_dashboard_data(db: Session, target_date: Optional[date] = None) -> DashboardData:
+    def get_dashboard_data(
+        db: Session,
+        target_date: Optional[date] = None,
+        include_audit_logs: bool = False,
+    ) -> DashboardData:
         """Fetch all aggregated metrics, trend points, department stats, and recent activities."""
         today = target_date or get_current_date()
 
@@ -32,13 +45,30 @@ class DashboardService:
             or_(Employee.joining_date.is_(None), Employee.joining_date <= today)
         ).count()
 
-        # 2. Today's attendance counts
+        # 2. Today's attendance counts (exclude holidays, week offs, and approved leaves from working pool)
+        holiday_dates = {
+            h.date for h in db.query(Holiday).filter(
+                Holiday.date == today,
+                Holiday.is_active.is_(True)
+            ).all()
+        }
+        weekly_offs = parse_weekly_off_days(get_canonical_setting(db, "weekly_off_days", "Saturday,Sunday"))
+        is_today_non_working = (today in holiday_dates) or (calendar.day_name[today.weekday()].lower() in weekly_offs)
+
         records = db.query(Attendance).join(Employee).filter(
             Attendance.attendance_date == today,
             Employee.deleted_at.is_(None),
             Employee.status == EmployeeStatus.ACTIVE,
             or_(Employee.joining_date.is_(None), Employee.joining_date <= today)
         ).all()
+
+        approved_leave_emp_ids = {
+            lv.employee_id for lv in db.query(Leave).filter(
+                Leave.status == LeaveStatus.APPROVED,
+                Leave.start_date <= today,
+                Leave.end_date >= today,
+            ).all()
+        }
 
         present_count = sum(1 for r in records if r.status == AttendanceStatus.PRESENT)
         absent_count = sum(1 for r in records if r.status == AttendanceStatus.ABSENT)
@@ -51,10 +81,14 @@ class DashboardService:
         marked_total = len(records)
         unmarked_count = max(0, active_employees - marked_total)
 
-        effective_present = present_count + wfh_count + (half_day_count * 0.5)
-        # Working pool excludes week off and holiday
-        working_pool = max(1, active_employees - (week_off_count + holiday_count))
-        attendance_rate = round((effective_present / working_pool * 100), 1) if marked_total > 0 else 0.0
+        excluded_emp_ids = {
+            r.employee_id for r in records
+            if r.status in (AttendanceStatus.WEEK_OFF, AttendanceStatus.HOLIDAY, AttendanceStatus.LEAVE)
+        } | approved_leave_emp_ids
+        working_pool = 0 if is_today_non_working else max(0, active_employees - len(excluded_emp_ids))
+        attendance_rate = calculate_attendance_percentage(
+            present_count, wfh_count, half_day_count, working_pool, decimals=1, when_no_working_days=0.0
+        ) if marked_total > 0 else 0.0
 
         summary = DashboardSummary(
             total_employees=total_employees,
@@ -82,14 +116,14 @@ class DashboardService:
                 or_(Employee.joining_date.is_(None), Employee.joining_date <= d)
             ).all()
 
-            p = sum(1 for r in d_records if r.status in [AttendanceStatus.PRESENT, AttendanceStatus.WORK_FROM_HOME])
+            p_cnt, wfh_cnt, hd_cnt = count_effective_present_from_statuses(r.status for r in d_records)
             ab = sum(1 for r in d_records if r.status == AttendanceStatus.ABSENT)
             lv = sum(1 for r in d_records if r.status == AttendanceStatus.LEAVE)
-            hd = sum(1 for r in d_records if r.status == AttendanceStatus.HALF_DAY)
-
-            eff_p = p + (hd * 0.5)
-            d_total = len(d_records)
-            rate = round((eff_p / d_total * 100), 1) if d_total > 0 else 0.0
+            d_non_work = sum(1 for r in d_records if r.status in (AttendanceStatus.WEEK_OFF, AttendanceStatus.HOLIDAY, AttendanceStatus.LEAVE))
+            d_working = max(0, len(d_records) - d_non_work)
+            rate = calculate_attendance_percentage(p_cnt, wfh_cnt, hd_cnt, d_working, decimals=1, when_no_working_days=0.0) if d <= today else 0.0
+            p = p_cnt + wfh_cnt
+            hd = hd_cnt
 
             trends.append(
                 AttendanceTrendPoint(
@@ -123,10 +157,18 @@ class DashboardService:
                 Employee.status == EmployeeStatus.ACTIVE
             ).all()
 
-            d_pres = sum(1 for r in dept_records if r.status in [AttendanceStatus.PRESENT, AttendanceStatus.WORK_FROM_HOME, AttendanceStatus.HALF_DAY])
+            d_p_only, d_wfh_only, d_hd_only = count_effective_present_from_statuses(r.status for r in dept_records)
+            d_pres = d_p_only + d_wfh_only + d_hd_only
             d_abs = sum(1 for r in dept_records if r.status == AttendanceStatus.ABSENT)
             d_lv = sum(1 for r in dept_records if r.status == AttendanceStatus.LEAVE)
-            d_rate = round((d_pres / dept_active_emps * 100), 1) if dept_records else 0.0
+            d_excl = {
+                r.employee_id for r in dept_records
+                if r.status in (AttendanceStatus.WEEK_OFF, AttendanceStatus.HOLIDAY, AttendanceStatus.LEAVE)
+            }
+            d_working_pool = 0 if is_today_non_working else max(0, dept_active_emps - len(d_excl))
+            d_rate = calculate_attendance_percentage(
+                d_p_only, d_wfh_only, d_hd_only, d_working_pool, decimals=1, when_no_working_days=0.0
+            ) if dept_records else 0.0
 
             dept_stats.append(
                 DepartmentAttendanceStat(
@@ -173,18 +215,20 @@ class DashboardService:
             for l in pending_leaves_db
         ]
 
-        # 6. Recent Activity
-        recent_logs = db.query(AuditLog).order_by(AuditLog.timestamp.desc()).limit(8).all()
-        recent_activities = [
-            RecentActivityItem(
-                id=log.id,
-                action=log.action,
-                description=log.description,
-                user_name=log.user.full_name if log.user else "System",
-                timestamp=log.timestamp.strftime("%Y-%m-%d %H:%M")
-            )
-            for log in recent_logs
-        ]
+        # 6. Recent Activity (ADMIN only — audit feed is restricted)
+        recent_activities = []
+        if include_audit_logs:
+            recent_logs = db.query(AuditLog).order_by(AuditLog.timestamp.desc()).limit(8).all()
+            recent_activities = [
+                RecentActivityItem(
+                    id=log.id,
+                    action=log.action,
+                    description=log.description,
+                    user_name=log.user.full_name if log.user else "System",
+                    timestamp=log.timestamp.strftime("%Y-%m-%d %H:%M")
+                )
+                for log in recent_logs
+            ]
 
         return DashboardData(
             summary=summary,

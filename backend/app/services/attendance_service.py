@@ -22,14 +22,20 @@ from app.schemas.attendance import (
     AttendanceResponse
 )
 from app.services.audit_service import AuditService
+from app.api.v1.deps import assert_manager_not_self
+from app.core.attendance_calc import (
+    calculate_attendance_percentage,
+    get_setting_value as get_canonical_setting,
+    is_counted_working_day,
+    parse_weekly_off_days,
+)
 from app.core.timezone import get_current_date
 
 
 class AttendanceService:
     @staticmethod
     def get_setting_value(db: Session, key: str, default: str) -> str:
-        s = db.query(Setting).filter(Setting.key == key).first()
-        return s.value if s else default
+        return get_canonical_setting(db, key, default)
 
     @staticmethod
     def calculate_hours_and_metrics(
@@ -40,21 +46,33 @@ class AttendanceService:
     ) -> Tuple[float, float, int, int]:
         """
         Calculate total hours, overtime hours, late minutes, and early departure minutes.
+        Uses canonical settings keys (shift_start_time, shift_end_time, break_duration_minutes,
+        default_working_hours, half_day_hours, overtime_threshold_hours, grace_period_minutes)
+        with automatic fallback to legacy alias keys.
         Returns: (total_hours, overtime_hours, late_minutes, early_departure_minutes)
         """
         if status_val not in [AttendanceStatus.PRESENT, AttendanceStatus.HALF_DAY, AttendanceStatus.WORK_FROM_HOME]:
             return 0.0, 0.0, 0, 0
 
+        standard_work_hours = float(AttendanceService.get_setting_value(db, "default_working_hours", "8.0"))
+        half_day_hours = float(AttendanceService.get_setting_value(db, "half_day_hours", "4.0"))
+        overtime_threshold = float(
+            AttendanceService.get_setting_value(db, "overtime_threshold_hours", str(standard_work_hours))
+        )
+
         if not check_in or not check_out:
-            default_hours = 8.0 if status_val in [AttendanceStatus.PRESENT, AttendanceStatus.WORK_FROM_HOME] else (4.0 if status_val == AttendanceStatus.HALF_DAY else 0.0)
+            default_hours = (
+                standard_work_hours
+                if status_val in [AttendanceStatus.PRESENT, AttendanceStatus.WORK_FROM_HOME]
+                else (half_day_hours if status_val == AttendanceStatus.HALF_DAY else 0.0)
+            )
             return default_hours, 0.0, 0, 0
 
-        # Retrieve system settings
-        work_start_str = AttendanceService.get_setting_value(db, "work_start_time", "09:00")
-        work_end_str = AttendanceService.get_setting_value(db, "work_end_time", "18:00")
-        break_mins = int(AttendanceService.get_setting_value(db, "break_duration_minutes", "60"))
-        standard_work_hours = float(AttendanceService.get_setting_value(db, "work_hours_per_day", "8.0"))
-        grace_mins = int(AttendanceService.get_setting_value(db, "late_grace_period_minutes", "15"))
+        # Retrieve canonical shift settings (with legacy key fallback)
+        work_start_str = AttendanceService.get_setting_value(db, "shift_start_time", "09:00")
+        work_end_str = AttendanceService.get_setting_value(db, "shift_end_time", "18:00")
+        break_mins = int(float(AttendanceService.get_setting_value(db, "break_duration_minutes", "60")))
+        grace_mins = int(float(AttendanceService.get_setting_value(db, "grace_period_minutes", "15")))
 
         # Convert times to minutes from midnight for easy math
         in_minutes = check_in.hour * 60 + check_in.minute
@@ -66,17 +84,18 @@ class AttendanceService:
         std_end_minutes = end_h * 60 + end_m
 
         if out_minutes < in_minutes:
-            # Shift spans midnight or invalid
+            # Shift spans midnight
             duration_minutes = (24 * 60 - in_minutes) + out_minutes
         else:
             duration_minutes = out_minutes - in_minutes
 
-        # Deduct break time if worked more than 4 hours
-        net_worked_minutes = max(0, duration_minutes - (break_mins if duration_minutes > 240 else 0))
+        # Deduct break time if worked more than half_day_hours threshold
+        break_threshold_mins = int(half_day_hours * 60)
+        net_worked_minutes = max(0, duration_minutes - (break_mins if duration_minutes > break_threshold_mins else 0))
         total_hours = round(net_worked_minutes / 60.0, 2)
 
-        # Overtime
-        overtime_hours = max(0.0, round(total_hours - standard_work_hours, 2))
+        # Overtime beyond configured overtime_threshold_hours
+        overtime_hours = max(0.0, round(total_hours - overtime_threshold, 2))
 
         # Late arrival
         late_minutes = 0
@@ -266,6 +285,9 @@ class AttendanceService:
         if not employee:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
 
+        # Managers cannot mark attendance for their own linked employee record
+        assert_manager_not_self(user, employee, "mark or correct attendance for")
+
         # 2. Check joining_date rule
         if employee.joining_date and att_in.attendance_date < employee.joining_date:
             raise HTTPException(
@@ -354,6 +376,9 @@ class AttendanceService:
                 if not employee:
                     continue
 
+                # Managers cannot mark attendance for their own linked employee record
+                assert_manager_not_self(user, employee, "mark or correct attendance for")
+
                 # Skip if date is prior to joining_date
                 if employee.joining_date and att_date < employee.joining_date:
                     continue
@@ -411,6 +436,9 @@ class AttendanceService:
 
             db.commit()
             return results
+        except HTTPException:
+            db.rollback()
+            raise
         except Exception as e:
             db.rollback()
             raise HTTPException(
@@ -433,6 +461,9 @@ class AttendanceService:
         att = db.query(Attendance).filter(Attendance.id == attendance_id).first()
         if not att:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attendance record not found")
+
+        # Managers cannot correct attendance for their own linked employee record
+        assert_manager_not_self(user, att.employee, "mark or correct attendance for")
 
         old_data = {
             "status": att.status,
@@ -521,7 +552,19 @@ class AttendanceService:
         holiday_map = {h.date: h.name for h in holidays}
 
         # System settings for weekends
-        weekly_offs = [d.strip() for d in AttendanceService.get_setting_value(db, "weekly_off_days", "Saturday,Sunday").split(",")]
+        weekly_offs = parse_weekly_off_days(AttendanceService.get_setting_value(db, "weekly_off_days", "Saturday,Sunday"))
+        holiday_dates = set(holiday_map.keys())
+
+        # Approved leaves intersecting this month
+        approved_leaves = db.query(Leave).filter(
+            Leave.employee_id == employee_id,
+            Leave.status == LeaveStatus.APPROVED,
+            Leave.start_date <= end_date,
+            Leave.end_date >= start_date
+        ).all()
+
+        def _has_approved_leave(d: date) -> bool:
+            return any(lv.start_date <= d <= lv.end_date for lv in approved_leaves)
 
         # Metrics accumulators
         present_days = 0
@@ -560,13 +603,24 @@ class AttendanceService:
                 continue
 
             day_name = calendar.day_name[curr_date.weekday()]
-            is_weekend = day_name in weekly_offs
+            is_weekend = day_name.lower() in weekly_offs
             is_hol = curr_date in holiday_map
-
-            if not is_weekend and not is_hol:
-                working_days_count += 1
+            has_leave = _has_approved_leave(curr_date)
 
             att = record_map.get(curr_date)
+            att_status = att.status if att else None
+
+            if is_counted_working_day(
+                curr_date,
+                today,
+                employee.joining_date,
+                holiday_dates,
+                weekly_offs,
+                day_name,
+                status_value=att_status,
+                has_approved_leave=has_leave,
+            ):
+                working_days_count += 1
 
             if att:
                 status_str = att.status
@@ -595,7 +649,10 @@ class AttendanceService:
                 total_overtime += ot
             else:
                 # Unrecorded day after joining
-                if is_hol:
+                if has_leave:
+                    status_str = AttendanceStatus.LEAVE
+                    leave_days += 1
+                elif is_hol:
                     status_str = AttendanceStatus.HOLIDAY
                     holiday_days += 1
                 elif is_weekend:
@@ -624,9 +681,10 @@ class AttendanceService:
                 )
             )
 
-        # Calculate attendance percentage
-        effective_present = present_days + wfh_days + (half_days * 0.5)
-        att_percentage = round((effective_present / working_days_count * 100), 2) if working_days_count > 0 else 100.0
+        # Shared attendance percentage calculation (excludes future dates, holidays, week offs, approved leave)
+        att_percentage = calculate_attendance_percentage(
+            present_days, wfh_days, half_days, working_days_count, decimals=2, when_no_working_days=0.0
+        )
 
         return EmployeeMonthlyCalendarResponse(
             employee_id=employee.id,

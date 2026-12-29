@@ -14,7 +14,8 @@ from app.api.v1 import (
     settings,
     health,
     sync,
-    system
+    system,
+    me
 )
 
 api_router = APIRouter()
@@ -24,6 +25,7 @@ api_router.include_router(health.router)
 
 # Resource endpoints
 api_router.include_router(auth.router)
+api_router.include_router(me.router)
 api_router.include_router(users.router)
 api_router.include_router(employees.router)
 api_router.include_router(attendance.router)

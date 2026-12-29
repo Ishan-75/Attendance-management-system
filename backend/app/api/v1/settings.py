@@ -5,7 +5,7 @@ from app.db.session import get_db
 from app.schemas.setting import SettingResponse, SettingBulkUpdate
 from app.schemas.common import APIResponse
 from app.services.setting_service import SettingService
-from app.api.v1.deps import require_admin, require_manager, get_client_ip
+from app.api.v1.deps import require_admin, get_client_ip
 from app.models.user import User
 
 router = APIRouter(prefix="/settings", tags=["Settings"])
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/settings", tags=["Settings"])
 
 @router.get("", response_model=APIResponse[List[SettingResponse]])
 def get_settings(
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     settings = SettingService.get_all_settings(db)

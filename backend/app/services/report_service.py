@@ -12,6 +12,13 @@ from app.models.employee import Employee
 from app.models.department import Department
 from app.models.holiday import Holiday
 from app.schemas.report import AttendanceReportRow, ReportFilter, EmployeeAttendanceSummaryRow
+from app.core.attendance_calc import (
+    calculate_attendance_percentage,
+    count_effective_present_from_statuses,
+    get_setting_value as get_canonical_setting,
+    is_counted_working_day,
+    parse_weekly_off_days,
+)
 from app.core.timezone import get_current_date
 
 import openpyxl
@@ -109,9 +116,7 @@ class ReportService:
 
     @staticmethod
     def _setting_value(db: Session, key: str, default: str) -> str:
-        from app.models.setting import Setting
-        setting = db.query(Setting).filter(Setting.key == key).first()
-        return setting.value if setting else default
+        return get_canonical_setting(db, key, default)
 
     @staticmethod
     def _sanitize_csv_cell(value: Any) -> Any:
@@ -481,7 +486,20 @@ class ReportService:
             wfh_cnt = sum(1 for r in dept_rows if r.status in [AttendanceStatus.WORK_FROM_HOME, AttendanceStatus.HOLIDAY, AttendanceStatus.WEEK_OFF])
             
             total_recs = sum(1 for r in dept_rows if r.status != AttendanceStatus.NO_DATA)
-            att_rate = round(((p_cnt + hd_cnt * 0.5 + sum(1 for r in dept_rows if r.status == AttendanceStatus.WORK_FROM_HOME)) / total_recs) * 100, 1) if total_recs > 0 else 0.0
+            today_ref = get_current_date()
+            p_only, wfh_only, hd_only = count_effective_present_from_statuses(r.status for r in dept_rows)
+            working_recs = sum(
+                1 for r in dept_rows
+                if r.status not in (
+                    AttendanceStatus.NO_DATA,
+                    AttendanceStatus.HOLIDAY,
+                    AttendanceStatus.WEEK_OFF,
+                    AttendanceStatus.LEAVE,
+                ) and r.attendance_date <= today_ref
+            )
+            att_rate = calculate_attendance_percentage(
+                p_only, wfh_only, hd_only, working_recs, decimals=1, when_no_working_days=0.0
+            )
             
             d_hours = sum((r.total_hours or 0.0) for r in dept_rows)
             d_ot = sum((r.overtime_hours or 0.0) for r in dept_rows)

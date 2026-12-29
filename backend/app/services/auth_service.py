@@ -1,11 +1,20 @@
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Tuple
+import uuid
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 from fastapi import HTTPException, status
 from app.models.user import User, UserRole
+from app.models.refresh_token import RefreshToken
 from app.models.audit_log import AuditAction
-from app.core.security import verify_password, get_password_hash, create_access_token, generate_secure_token
+from app.core.security import (
+    verify_password,
+    get_password_hash,
+    create_access_token,
+    generate_refresh_token,
+    hash_refresh_token,
+    generate_secure_token,
+)
 from app.core.config import settings
 from app.services.audit_service import AuditService
 from app.services.email_service import EmailService
@@ -24,13 +33,205 @@ def ensure_utc(dt: Optional[datetime]) -> Optional[datetime]:
 
 class AuthService:
     @staticmethod
+    def issue_refresh_token(
+        db: Session,
+        user: User,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+        family_id: Optional[str] = None,
+    ) -> Tuple[str, RefreshToken]:
+        """Create a new hashed refresh token row with sliding 90-day inactivity expiry."""
+        now = datetime.now(timezone.utc)
+        raw_token = generate_refresh_token()
+        row = RefreshToken(
+            user_id=user.id,
+            token_hash=hash_refresh_token(raw_token),
+            family_id=family_id or uuid.uuid4().hex,
+            expires_at=now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+            created_at=now,
+            ip_address=(ip_address or "")[:64] or None,
+            user_agent=(user_agent or "")[:255] or None,
+        )
+        db.add(row)
+        db.flush()
+        return raw_token, row
+
+    @staticmethod
+    def revoke_family(db: Session, family_id: str, reason: str = "REUSE_DETECTED") -> int:
+        now = datetime.now(timezone.utc)
+        updated = (
+            db.query(RefreshToken)
+            .filter(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+            .update(
+                {RefreshToken.revoked_at: now, RefreshToken.revoked_reason: reason},
+                synchronize_session=False,
+            )
+        )
+        return updated
+
+    @staticmethod
+    def revoke_all_user_tokens(
+        db: Session,
+        user: User,
+        reason: str = "REVOKED",
+        bump_token_version: bool = True,
+    ) -> int:
+        """Revoke every active refresh token for a user and optionally invalidate active access JWTs."""
+        now = datetime.now(timezone.utc)
+        updated = (
+            db.query(RefreshToken)
+            .filter(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+            .update(
+                {RefreshToken.revoked_at: now, RefreshToken.revoked_reason: reason},
+                synchronize_session=False,
+            )
+        )
+        if bump_token_version:
+            user.token_version = int(user.token_version or 0) + 1
+        return updated
+
+    @staticmethod
+    def get_user_from_refresh_token(db: Session, raw_token: str) -> Optional[User]:
+        """Resolve a user from a refresh token (used by logout when access JWT has expired)."""
+        if not raw_token:
+            return None
+        row = (
+            db.query(RefreshToken)
+            .filter(RefreshToken.token_hash == hash_refresh_token(raw_token))
+            .first()
+        )
+        if not row:
+            return None
+        return db.query(User).filter(User.id == row.user_id).first()
+
+    @staticmethod
+    def rotate_refresh_token(
+        db: Session,
+        raw_token: str,
+        ip_address: Optional[str] = None,
+        user_agent: Optional[str] = None,
+    ) -> Tuple[User, str, str]:
+        """
+        Rotate a refresh token atomically:
+        - Detects reuse of an already-rotated token and revokes the entire token family + bumps token_version.
+        - Enforces 90-day sliding inactivity expiration.
+        - Rejects deactivated or missing accounts.
+        Returns (user, new_access_token, new_raw_refresh_token).
+        """
+        now = datetime.now(timezone.utc)
+        token_hash = hash_refresh_token(raw_token)
+        row = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
+
+        if not row:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid refresh token. Please log in again.",
+            )
+
+        user = db.query(User).filter(User.id == row.user_id).first()
+
+        if row.revoked_at is not None:
+            if row.replaced_by_id is not None:
+                # Replaying a rotated token indicates possible token theft — revoke whole family
+                AuthService.revoke_family(db, row.family_id, reason="REUSE_DETECTED")
+                if user is not None:
+                    user.token_version = int(user.token_version or 0) + 1
+                AuditService.log(
+                    db,
+                    action="REFRESH_TOKEN_REUSE",
+                    description=f"Detected refresh token reuse for user_id={row.user_id}; revoked family {row.family_id[:8]}",
+                    user_id=user.id if user else None,
+                    entity_type="User",
+                    entity_id=str(row.user_id),
+                    ip_address=ip_address,
+                    user_agent=user_agent,
+                )
+                db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session has been revoked. Please log in again.",
+            )
+
+        expires_at = ensure_utc(row.expires_at)
+        if not expires_at or expires_at <= now:
+            row.revoked_at = now
+            row.revoked_reason = "EXPIRED"
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session expired due to inactivity. Please log in again.",
+            )
+
+        if not user:
+            AuthService.revoke_family(db, row.family_id, reason="USER_DELETED")
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="User account not found.",
+            )
+
+        if not user.is_active:
+            AuthService.revoke_all_user_tokens(db, user, reason="DEACTIVATED")
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This user account has been deactivated.",
+            )
+
+        # Conditional update guards against concurrent replay races
+        claimed = (
+            db.query(RefreshToken)
+            .filter(RefreshToken.id == row.id, RefreshToken.revoked_at.is_(None))
+            .update(
+                {
+                    RefreshToken.revoked_at: now,
+                    RefreshToken.last_used_at: now,
+                    RefreshToken.revoked_reason: "ROTATED",
+                },
+                synchronize_session=False,
+            )
+        )
+        if claimed == 0:
+            db.rollback()
+            AuthService.revoke_family(db, row.family_id, reason="REUSE_DETECTED")
+            user_ref = db.query(User).filter(User.id == row.user_id).first()
+            if user_ref is not None:
+                user_ref.token_version = int(user_ref.token_version or 0) + 1
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session has been revoked. Please log in again.",
+            )
+
+        new_raw_refresh, new_row = AuthService.issue_refresh_token(
+            db,
+            user,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            family_id=row.family_id,
+        )
+        db.query(RefreshToken).filter(RefreshToken.id == row.id).update(
+            {RefreshToken.replaced_by_id: new_row.id},
+            synchronize_session=False,
+        )
+
+        new_access = create_access_token(
+            subject=user.id,
+            role=user.role,
+            token_version=user.token_version,
+        )
+        db.commit()
+        db.refresh(user)
+        return user, new_access, new_raw_refresh
+
+    @staticmethod
     def authenticate_user(
         db: Session,
         login_data: LoginRequest,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None
-    ) -> Tuple[User, str]:
-        """Authenticate user credentials, enforce account lockout, issue JWT, and audit log."""
+    ) -> Tuple[User, str, str]:
+        """Authenticate user credentials, enforce lockout, issue access + rotating refresh token."""
         identifier = login_data.username_or_email.strip()
         clean_password = login_data.password.strip()
         now = datetime.now(timezone.utc)
@@ -112,7 +313,17 @@ class AuthService:
         user.locked_until = None
         user.last_login_at = now
         
-        token = create_access_token(subject=user.id, role=user.role)
+        token = create_access_token(
+            subject=user.id,
+            role=user.role,
+            token_version=user.token_version,
+        )
+        raw_refresh, _ = AuthService.issue_refresh_token(
+            db,
+            user,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
 
         AuditService.log(
             db,
@@ -126,7 +337,7 @@ class AuthService:
         )
         db.commit()
         db.refresh(user)
-        return user, token
+        return user, token, raw_refresh
 
     @staticmethod
     def create_user(
@@ -243,6 +454,7 @@ class AuthService:
         user.password_reset_expires_at = None
         user.failed_login_attempts = 0
         user.locked_until = None
+        AuthService.revoke_all_user_tokens(db, user, reason="PASSWORD_RESET")
 
         AuditService.log(
             db,
@@ -266,6 +478,7 @@ class AuthService:
             )
 
         user.password_hash = get_password_hash(change_data.new_password)
+        AuthService.revoke_all_user_tokens(db, user, reason="PASSWORD_CHANGED")
         AuditService.log(
             db,
             action=AuditAction.PASSWORD_CHANGED,

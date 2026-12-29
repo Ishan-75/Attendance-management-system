@@ -48,6 +48,7 @@ class EmployeeStatusUpdate(BaseModel):
 
 class EmployeeResponse(EmployeeBase):
     id: int
+    user_id: Optional[int] = None
     full_name: str
     employee_id: str
     department: Optional[DepartmentResponse] = None

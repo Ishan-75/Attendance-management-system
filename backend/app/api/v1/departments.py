@@ -29,7 +29,7 @@ def get_departments(
 def create_department(
     request: Request,
     dept_in: DepartmentCreate,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)
@@ -46,7 +46,7 @@ def update_department(
     request: Request,
     department_id: int,
     dept_in: DepartmentUpdate,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)
@@ -62,7 +62,7 @@ def update_department(
 def delete_department(
     request: Request,
     department_id: int,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)

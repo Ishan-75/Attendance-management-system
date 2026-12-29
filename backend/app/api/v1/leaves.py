@@ -5,7 +5,7 @@ from app.db.session import get_db
 from app.schemas.leave import LeaveCreate, LeaveUpdate, LeaveDecision, LeaveResponse
 from app.schemas.common import APIResponse, PaginatedResponse
 from app.services.leave_service import LeaveService
-from app.api.v1.deps import require_manager, get_current_user, get_client_ip
+from app.api.v1.deps import require_manager, get_client_ip
 from app.models.user import User
 
 router = APIRouter(prefix="/leaves", tags=["Leaves"])

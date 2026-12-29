@@ -8,8 +8,6 @@ from app.db.base import Base, TimestampMixin
 class UserRole:
     ADMIN = "ADMIN"
     MANAGER = "MANAGER"
-    SUPERVISOR = "SUPERVISOR"
-    VIEWER = "VIEWER"
     EMPLOYEE = "EMPLOYEE"
 
 
@@ -32,6 +30,9 @@ class User(Base, TimestampMixin):
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     locked_until: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     last_login_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
 
     # Relationships
-    audit_logs = relationship("AuditLog", back_populates="user", cascade="all, delete-orphan")
+    audit_logs = relationship("AuditLog", back_populates="user", passive_deletes=True)
+    employee = relationship("Employee", back_populates="user", uselist=False)
+    refresh_tokens = relationship("RefreshToken", back_populates="user", passive_deletes=True)

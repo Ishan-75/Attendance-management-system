@@ -12,10 +12,11 @@ from app.models.attendance import Attendance, AttendanceStatus
 from app.models.leave import Leave, LeaveStatus
 from app.models.department import Department
 from app.models.holiday import Holiday
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.audit_log import AuditAction
 from app.services.audit_service import AuditService
 from app.services.attendance_service import AttendanceService
+from app.api.v1.deps import assert_manager_not_self
 
 
 class SyncService:
@@ -196,6 +197,21 @@ class SyncService:
         else:
             att_date = att_date_str
 
+        employee = db.query(Employee).filter(
+            Employee.id == emp_id,
+            Employee.deleted_at.is_(None)
+        ).first()
+        if not employee:
+            raise ValueError(f"Employee #{emp_id} not found")
+
+        # Enforce Manager self-attendance rule during offline sync
+        assert_manager_not_self(user, employee, "mark or correct attendance for")
+
+        if employee.joining_date and att_date < employee.joining_date:
+            raise ValueError(
+                f"Cannot mark attendance on {att_date} prior to employee joining date ({employee.joining_date})."
+            )
+
         # Check existing attendance record on server
         existing_att = db.query(Attendance).filter(
             Attendance.employee_id == emp_id,
@@ -286,20 +302,56 @@ class SyncService:
         ip_address: Optional[str]
     ) -> Tuple[str, Optional[SyncConflict]]:
         emp_id = payload.get("employee_id")
-        start_d = payload.get("start_date")
-        end_d = payload.get("end_date")
-        
+        employee = db.query(Employee).filter(
+            Employee.id == emp_id,
+            Employee.deleted_at.is_(None)
+        ).first()
+        if not employee:
+            raise ValueError(f"Employee #{emp_id} not found")
+
+        raw_start = payload.get("start_date")
+        raw_end = payload.get("end_date")
+        start_d = datetime.strptime(str(raw_start), "%Y-%m-%d").date() if isinstance(raw_start, str) else raw_start
+        end_d = datetime.strptime(str(raw_end), "%Y-%m-%d").date() if isinstance(raw_end, str) else raw_end
+        if not start_d or not end_d:
+            raise ValueError("start_date and end_date are required")
+        if end_d < start_d:
+            raise ValueError("End date cannot be earlier than start date")
+
+        overlapping = db.query(Leave).filter(
+            Leave.employee_id == emp_id,
+            Leave.status.in_([LeaveStatus.PENDING, LeaveStatus.APPROVED]),
+            Leave.start_date <= end_d,
+            Leave.end_date >= start_d,
+        ).first()
+        if overlapping:
+            raise ValueError(
+                f"Overlapping leave already exists ({overlapping.start_date} to {overlapping.end_date})"
+            )
+
+        # Offline sync can NEVER create pre-approved leaves (enforces approval workflow & Manager self-rule)
         new_leave = Leave(
             employee_id=emp_id,
             leave_type=payload.get("leave_type", "CASUAL"),
-            start_date=datetime.strptime(str(start_d), "%Y-%m-%d").date() if isinstance(start_d, str) else start_d,
-            end_date=datetime.strptime(str(end_d), "%Y-%m-%d").date() if isinstance(end_d, str) else end_d,
+            start_date=start_d,
+            end_date=end_d,
             number_of_days=float(payload.get("number_of_days", 1.0)),
             reason=payload.get("reason", "Applied via offline sync"),
-            status=payload.get("status", "PENDING")
+            status=LeaveStatus.PENDING,
         )
         db.add(new_leave)
         db.flush()
+
+        AuditService.log(
+            db,
+            action=AuditAction.LEAVE_APPLIED,
+            description=f"Offline-synced leave request for {employee.full_name} ({start_d} to {end_d}) from device {device_id[:8]}",
+            user_id=user.id,
+            entity_type="Leave",
+            entity_id=str(new_leave.id),
+            new_value={"start_date": str(start_d), "end_date": str(end_d), "status": LeaveStatus.PENDING},
+            ip_address=ip_address,
+        )
         return "PROCESSED", None
 
     @staticmethod
@@ -445,9 +497,20 @@ class SyncService:
         if conflict.status == "RESOLVED":
             return conflict
 
+        client_data = json.loads(conflict.client_payload)
+
+        # Enforce Manager self-attendance rule on conflict resolution
+        if user.role == UserRole.MANAGER and conflict.entity_type in ("Attendance", "Leave"):
+            emp_id = client_data.get("employee_id")
+            if emp_id is not None:
+                employee = db.query(Employee).filter(
+                    Employee.id == emp_id,
+                    Employee.deleted_at.is_(None)
+                ).first()
+                assert_manager_not_self(user, employee, "resolve a sync conflict for")
+
         if resolution_strategy == "CLIENT_WINS":
             # Apply client payload over server state
-            client_data = json.loads(conflict.client_payload)
             if conflict.entity_type == "Attendance":
                 emp_id = client_data.get("employee_id")
                 att_date = datetime.strptime(client_data.get("attendance_date"), "%Y-%m-%d").date()
@@ -458,6 +521,20 @@ class SyncService:
                 if att:
                     att.status = client_data.get("status", att.status)
                     att.remarks = client_data.get("remarks") or att.remarks
+                    if client_data.get("check_in_time"):
+                        t_str = str(client_data.get("check_in_time"))[:5]
+                        att.check_in_time = datetime.strptime(t_str, "%H:%M").time()
+                    if client_data.get("check_out_time"):
+                        t_str = str(client_data.get("check_out_time"))[:5]
+                        att.check_out_time = datetime.strptime(t_str, "%H:%M").time()
+                    hours, ot, late, early = AttendanceService.calculate_hours_and_metrics(
+                        db, att.check_in_time, att.check_out_time, att.status
+                    )
+                    att.total_hours = hours
+                    att.overtime_hours = ot
+                    att.late_minutes = late
+                    att.early_departure_minutes = early
+                    att.marked_by = user.id
                     db.flush()
 
         conflict.status = "RESOLVED"

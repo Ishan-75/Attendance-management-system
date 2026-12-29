@@ -26,6 +26,9 @@ class Employee(Base, TimestampMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     uuid: Mapped[str] = mapped_column(String(36), default=lambda: str(uuid.uuid4()), unique=True, index=True)
+    user_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), unique=True, nullable=True, index=True
+    )
     employee_id: Mapped[str] = mapped_column(String(30), unique=True, index=True, nullable=False)
     first_name: Mapped[str] = mapped_column(String(50), nullable=False)
     last_name: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
@@ -46,6 +49,7 @@ class Employee(Base, TimestampMixin):
     deleted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # Relationships
+    user = relationship("User", back_populates="employee")
     department = relationship("Department", back_populates="employees")
     attendance_records = relationship("Attendance", back_populates="employee", cascade="all, delete-orphan")
     leave_records = relationship("Leave", back_populates="employee", cascade="all, delete-orphan")

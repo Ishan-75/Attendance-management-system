@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional, Union
+import hashlib
 import secrets
 import jwt
 from argon2 import PasswordHasher
@@ -52,9 +53,10 @@ def get_password_hash(password: str) -> str:
 def create_access_token(
     subject: Union[str, Any],
     role: str,
+    token_version: int = 0,
     expires_delta: Optional[timedelta] = None
 ) -> str:
-    """Generate JWT containing sub, role, iat, and exp claims."""
+    """Generate short-lived JWT containing sub, role, tv, type, iat, and exp claims."""
     now = datetime.now(timezone.utc)
     if expires_delta:
         expire = now + expires_delta
@@ -64,6 +66,8 @@ def create_access_token(
     to_encode = {
         "sub": str(subject),
         "role": role,
+        "tv": int(token_version or 0),
+        "type": "access",
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp())
     }
@@ -84,9 +88,21 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
             settings.SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM]
         )
+        if payload.get("type") != "access":
+            return None
         return payload
     except jwt.PyJWTError:
         return None
+
+
+def generate_refresh_token() -> str:
+    """Generate cryptographically strong opaque refresh token (384 bits of entropy)."""
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_token(raw_token: str) -> str:
+    """Return SHA-256 hex digest of a refresh token for database storage."""
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
 def generate_secure_token(length: int = 32) -> str:

@@ -5,7 +5,7 @@ from app.db.session import get_db
 from app.schemas.holiday import HolidayCreate, HolidayUpdate, HolidayResponse
 from app.schemas.common import APIResponse
 from app.services.holiday_service import HolidayService
-from app.api.v1.deps import require_manager, require_admin, get_client_ip
+from app.api.v1.deps import require_any_role, require_admin, get_client_ip
 from app.models.user import User
 
 router = APIRouter(prefix="/holidays", tags=["Holidays"])
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/holidays", tags=["Holidays"])
 def get_holidays(
     year: Optional[int] = Query(None),
     active_only: bool = False,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_any_role),
     db: Session = Depends(get_db)
 ):
     holidays = HolidayService.get_holidays(db, year=year, active_only=active_only)
@@ -30,7 +30,7 @@ def get_holidays(
 def create_holiday(
     request: Request,
     hol_in: HolidayCreate,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)
@@ -47,7 +47,7 @@ def update_holiday(
     request: Request,
     holiday_id: int,
     hol_in: HolidayUpdate,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)
@@ -63,7 +63,7 @@ def update_holiday(
 def delete_holiday(
     request: Request,
     holiday_id: int,
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
     ip = get_client_ip(request)

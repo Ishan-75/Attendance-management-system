@@ -11,6 +11,7 @@ from app.models.audit_log import AuditAction
 from app.models.user import User
 from app.schemas.leave import LeaveCreate, LeaveUpdate, LeaveDecision
 from app.services.audit_service import AuditService
+from app.api.v1.deps import assert_manager_not_self
 
 
 class LeaveService:
@@ -123,6 +124,7 @@ class LeaveService:
         Approve leave request and automatically synchronize attendance records.
         """
         leave = LeaveService.get_leave_by_id(db, leave_id)
+        assert_manager_not_self(user, leave.employee, "approve or reject leave for")
         if leave.status != LeaveStatus.PENDING:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -194,6 +196,7 @@ class LeaveService:
     ) -> Leave:
         """Reject a leave request with a mandatory or optional reason."""
         leave = LeaveService.get_leave_by_id(db, leave_id)
+        assert_manager_not_self(user, leave.employee, "approve or reject leave for")
         if leave.status != LeaveStatus.PENDING:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

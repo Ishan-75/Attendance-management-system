@@ -7,6 +7,7 @@ from app.models.holiday import Holiday
 from app.models.audit_log import AuditLog, AuditAction
 from app.models.setting import Setting
 from app.models.sync import Device, SyncOperation, SyncConflict
+from app.models.refresh_token import RefreshToken
 
 __all__ = [
     "User",
@@ -27,4 +28,5 @@ __all__ = [
     "Device",
     "SyncOperation",
     "SyncConflict",
+    "RefreshToken",
 ]

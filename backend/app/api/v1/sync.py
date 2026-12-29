@@ -157,10 +157,10 @@ def register_device(
 
 @devices_router.get("", response_model=APIResponse[List[Dict[str, Any]]])
 def get_devices(
-    user: User = Depends(require_manager),
+    user: User = Depends(require_admin),
     db: Session = Depends(get_db)
 ):
-    """List all registered devices (Admin / Manager)."""
+    """List all registered devices (Admin only)."""
     devices = SyncService.get_registered_devices(db)
     return APIResponse(
         success=True,

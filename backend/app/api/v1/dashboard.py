@@ -7,7 +7,7 @@ from app.schemas.dashboard import DashboardData
 from app.schemas.common import APIResponse
 from app.services.dashboard_service import DashboardService
 from app.api.v1.deps import require_manager
-from app.models.user import User
+from app.models.user import User, UserRole
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -18,7 +18,11 @@ def get_dashboard_data(
     user: User = Depends(require_manager),
     db: Session = Depends(get_db)
 ):
-    data = DashboardService.get_dashboard_data(db, target_date=target_date)
+    data = DashboardService.get_dashboard_data(
+        db,
+        target_date=target_date,
+        include_audit_logs=(user.role == UserRole.ADMIN),
+    )
     return APIResponse(
         success=True,
         message="Dashboard data retrieved",

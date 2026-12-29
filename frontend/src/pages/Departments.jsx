@@ -104,7 +104,9 @@ export const Departments = () => {
             Departments
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Organize company divisions, manage team structures, and track staff counts
+            {isAdmin
+              ? 'Organize company divisions, manage team structures, and track staff counts'
+              : 'View organizational departments and team structures (read-only)'}
           </p>
         </div>
 
@@ -122,9 +124,13 @@ export const Departments = () => {
           <EmptyState
             icon={Building2}
             title="No departments created yet"
-            description="Create departments to group employees and structure attendance workflows."
-            actionLabel="Create Department"
-            onAction={handleOpenCreate}
+            description={
+              isAdmin
+                ? 'Create departments to group employees and structure attendance workflows.'
+                : 'No departments have been created by an administrator yet.'
+            }
+            actionLabel={isAdmin ? 'Create Department' : undefined}
+            onAction={isAdmin ? handleOpenCreate : undefined}
           />
         ) : (
           <Table headers={['Department Name', 'Description', 'Total Staff', 'Status', { label: 'Actions', align: 'right' }]}>

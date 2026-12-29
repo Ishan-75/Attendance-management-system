@@ -112,7 +112,9 @@ export const Holidays = () => {
             Company Holidays
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Configure paid annual and gazetted holidays reflected on attendance sheets
+            {isAdmin
+              ? 'Configure paid annual and gazetted holidays reflected on attendance sheets'
+              : 'View scheduled paid annual and gazetted company holidays'}
           </p>
         </div>
 
@@ -130,12 +132,22 @@ export const Holidays = () => {
           <EmptyState
             icon={SunMedium}
             title="No holidays scheduled"
-            description="Add company holidays so they automatically populate as non-working days."
-            actionLabel="Add Holiday"
-            onAction={handleOpenCreate}
+            description={
+              isAdmin
+                ? 'Add company holidays so they automatically populate as non-working days.'
+                : 'No company holidays have been scheduled by an administrator yet.'
+            }
+            actionLabel={isAdmin ? 'Add Holiday' : undefined}
+            onAction={isAdmin ? handleOpenCreate : undefined}
           />
         ) : (
-          <Table headers={['Holiday Name', 'Date', 'Day of Week', 'Description', 'Status', { label: 'Actions', align: 'right' }]}>
+          <Table
+            headers={
+              isAdmin
+                ? ['Holiday Name', 'Date', 'Day of Week', 'Description', 'Status', { label: 'Actions', align: 'right' }]
+                : ['Holiday Name', 'Date', 'Day of Week', 'Description', 'Status']
+            }
+          >
             {holidays.map((hol) => {
               const dayName = new Date(hol.date).toLocaleDateString('en-US', { weekday: 'long' });
               return (
@@ -157,8 +169,8 @@ export const Holidays = () => {
                       {hol.is_active ? 'Active' : 'Disabled'}
                     </Badge>
                   </td>
-                  <td className="py-3.5 px-4 pr-6 text-right">
-                    {isAdmin ? (
+                  {isAdmin && (
+                    <td className="py-3.5 px-4 pr-6 text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(hol)}>
                           Edit
@@ -173,10 +185,8 @@ export const Holidays = () => {
                           Delete
                         </Button>
                       </div>
-                    ) : (
-                      <span className="text-xs text-slate-400">Read-only</span>
-                    )}
-                  </td>
+                    </td>
+                  )}
                 </tr>
               );
             })}

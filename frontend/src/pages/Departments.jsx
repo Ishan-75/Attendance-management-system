@@ -26,7 +26,7 @@ export const Departments = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const toast = useToast();
-  const { isManager } = useAuth();
+  const { isAdmin } = useAuth();
 
   const fetchDepartments = async () => {
     setLoading(true);
@@ -34,7 +34,7 @@ export const Departments = () => {
       const res = await departmentApi.getDepartments(false);
       if (res.success) setDepartments(res.data);
     } catch (err) {
-      toast.error('Failed to load departments');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load departments');
     } finally {
       setLoading(false);
     }
@@ -108,7 +108,7 @@ export const Departments = () => {
           </p>
         </div>
 
-        {isManager && (
+        {isAdmin && (
           <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
             New Department
           </Button>
@@ -148,7 +148,7 @@ export const Departments = () => {
                   </Badge>
                 </td>
                 <td className="py-3.5 px-4 pr-6 text-right">
-                  {isManager ? (
+                  {isAdmin ? (
                     <div className="flex items-center justify-end gap-1.5">
                       <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(dept)}>
                         Edit

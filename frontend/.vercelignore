@@ -1,0 +1,14 @@
+# Exclude files not needed in Vercel frontend production builds
+node_modules/
+dist-ssr/
+coverage/
+playwright-report/
+test-results/
+android/
+.env
+.env.*
+!.env.example
+*.md
+*.log
+*.bak
+*.tmp

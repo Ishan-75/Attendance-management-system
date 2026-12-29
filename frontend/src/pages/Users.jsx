@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { userApi } from '../api/index';
+import { userApi, employeeApi } from '../api/index';
 import { useToast } from '../context/ToastContext';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -14,6 +14,7 @@ import { UserCheck, Plus, Edit2, Shield, Lock, Mail, User } from 'lucide-react';
 
 export const UsersPage = () => {
   const [users, setUsers] = useState([]);
+  const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -24,10 +25,29 @@ export const UsersPage = () => {
     role: 'MANAGER',
     password: '',
     is_active: true,
+    employee_id: '',
   });
   const [formLoading, setFormLoading] = useState(false);
 
   const toast = useToast();
+
+  const fetchAllEmployees = async () => {
+    try {
+      const firstRes = await employeeApi.getEmployees({ page: 1, page_size: 100 });
+      if (!firstRes.success || !firstRes.data) return;
+      let all = [...(firstRes.data.items || [])];
+      const totalPages = firstRes.data.total_pages || 1;
+      for (let p = 2; p <= totalPages; p += 1) {
+        const nextRes = await employeeApi.getEmployees({ page: p, page_size: 100 });
+        if (nextRes.success && nextRes.data?.items) {
+          all = all.concat(nextRes.data.items);
+        }
+      }
+      setEmployees(all);
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load employees for linking');
+    }
+  };
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -35,7 +55,7 @@ export const UsersPage = () => {
       const res = await userApi.getUsers();
       if (res.success) setUsers(res.data);
     } catch (err) {
-      toast.error('Failed to load user accounts');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load user accounts');
     } finally {
       setLoading(false);
     }
@@ -43,6 +63,7 @@ export const UsersPage = () => {
 
   useEffect(() => {
     fetchUsers();
+    fetchAllEmployees();
   }, []);
 
   const handleOpenCreate = () => {
@@ -54,6 +75,7 @@ export const UsersPage = () => {
       role: 'MANAGER',
       password: '',
       is_active: true,
+      employee_id: '',
     });
     setModalOpen(true);
   };
@@ -67,6 +89,7 @@ export const UsersPage = () => {
       role: u.role,
       password: '',
       is_active: u.is_active,
+      employee_id: u.linked_employee_id ? String(u.linked_employee_id) : '',
     });
     setModalOpen(true);
   };
@@ -75,12 +98,14 @@ export const UsersPage = () => {
     e.preventDefault();
     setFormLoading(true);
     try {
+      const linkedEmpId = formData.employee_id ? Number(formData.employee_id) : null;
       if (editingUser) {
         await userApi.updateUser(editingUser.id, {
           email: formData.email,
           full_name: formData.full_name,
           role: formData.role,
           is_active: formData.is_active,
+          employee_id: linkedEmpId,
         });
         toast.success(`User ${formData.username} updated`);
       } else {
@@ -89,13 +114,21 @@ export const UsersPage = () => {
           setFormLoading(false);
           return;
         }
-        await userApi.createUser(formData);
+        await userApi.createUser({
+          username: formData.username,
+          email: formData.email,
+          full_name: formData.full_name,
+          role: formData.role,
+          password: formData.password,
+          is_active: formData.is_active,
+          employee_id: linkedEmpId,
+        });
         toast.success(`User account for ${formData.username} created`);
       }
       setModalOpen(false);
-      fetchUsers();
+      await Promise.all([fetchUsers(), fetchAllEmployees()]);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save user account');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to save user account');
     } finally {
       setFormLoading(false);
     }
@@ -129,7 +162,7 @@ export const UsersPage = () => {
             onAction={handleOpenCreate}
           />
         ) : (
-          <Table headers={['User', 'Username', 'Email', 'Role', 'Status', 'Last Login', { label: 'Actions', align: 'right' }]}>
+          <Table headers={['User', 'Username', 'Email', 'Role', 'Linked Employee', 'Status', 'Last Login', { label: 'Actions', align: 'right' }]}>
             {users.map((u) => (
               <tr key={u.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                 <td className="py-3.5 px-4 pl-6">
@@ -155,10 +188,25 @@ export const UsersPage = () => {
                   <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                     u.role === 'ADMIN'
                       ? 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+                      : u.role === 'EMPLOYEE'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
                       : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800'
                   }`}>
                     {u.role}
                   </span>
+                </td>
+
+                <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300">
+                  {u.linked_employee_name ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-medium">
+                      {u.linked_employee_name}
+                      {u.linked_employee_code && (
+                        <span className="font-mono text-[10px] text-slate-400">({u.linked_employee_code})</span>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">Unlinked</span>
+                  )}
                 </td>
 
                 <td className="py-3.5 px-4">
@@ -168,7 +216,7 @@ export const UsersPage = () => {
                 </td>
 
                 <td className="py-3.5 px-4 text-xs text-slate-400 font-mono">
-                  {u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}
+                  {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never'}
                 </td>
 
                 <td className="py-3.5 px-4 pr-6 text-right">
@@ -223,13 +271,26 @@ export const UsersPage = () => {
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               options={[
-                { value: 'MANAGER', label: 'Manager (Full Workforce & Leave Approval)' },
-                { value: 'SUPERVISOR', label: 'Supervisor (Mark Attendance & Apply Leave)' },
-                { value: 'VIEWER', label: 'Viewer (Read-Only Reports & Directory)' },
                 { value: 'ADMIN', label: 'Administrator (Full Access)' },
+                { value: 'MANAGER', label: 'Manager (Workforce, Attendance & Leaves)' },
+                { value: 'EMPLOYEE', label: 'Employee (Self-Service Only)' },
               ]}
             />
           </div>
+
+          <Select
+            label="Linked Employee (Optional)"
+            value={formData.employee_id}
+            onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
+            placeholder="-- Not linked to an employee record --"
+            options={employees
+              .filter((emp) => !emp.user_id || emp.user_id === editingUser?.id)
+              .map((emp) => ({
+                value: String(emp.id),
+                label: `${emp.full_name} (${emp.employee_id})${emp.department?.name ? ` - ${emp.department.name}` : ''}`,
+              }))}
+            helperText="Links this login account to an employee profile for My Attendance & My Leaves."
+          />
 
           {!editingUser && (
             <Input

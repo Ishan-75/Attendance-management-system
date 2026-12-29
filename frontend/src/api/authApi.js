@@ -1,4 +1,5 @@
 import apiClient from './axios';
+import { refreshAccessToken } from './tokenManager';
 
 export const authApi = {
   login: async (username_or_email, password) => {
@@ -10,8 +11,14 @@ export const authApi = {
     return res.data;
   },
   refreshToken: async () => {
-    const res = await apiClient.post('/auth/refresh');
-    return res.data;
+    const result = await refreshAccessToken();
+    if (result.status === 'ok') {
+      return {
+        success: true,
+        data: { access_token: result.accessToken, user: result.user, expires_in: result.expiresIn },
+      };
+    }
+    throw result.error || new Error('Token refresh failed');
   },
   verifyEmail: async (token) => {
     const res = await apiClient.post('/auth/verify-email', { token });

@@ -51,14 +51,14 @@ export const EmployeeDetail = () => {
       const [empRes, calRes, leaveRes] = await Promise.all([
         employeeApi.getEmployee(id),
         attendanceApi.getEmployeeCalendar(id, selectedYear, selectedMonth),
-        leaveApi.getLeaves({ employee_id: id, limit: 10 }),
+        leaveApi.getLeaves({ employee_id: id, page_size: 10 }),
       ]);
 
       if (empRes.success) setEmployee(empRes.data);
       if (calRes.success) setCalendarData(calRes.data);
       if (leaveRes.success && leaveRes.data) setLeaves(leaveRes.data.items);
     } catch (err) {
-      toast.error('Failed to load employee details');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load employee details');
     } finally {
       setLoading(false);
     }
@@ -94,7 +94,7 @@ export const EmployeeDetail = () => {
       toast.success(`Employee ${employee.full_name || employee.first_name} deleted successfully`);
       navigate('/employees');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete employee');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to delete employee');
     } finally {
       setDeleteLoading(false);
     }

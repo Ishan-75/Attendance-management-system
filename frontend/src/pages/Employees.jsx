@@ -92,7 +92,9 @@ export const Employees = () => {
     try {
       const res = await departmentApi.getDepartments(true);
       if (res.success) setDepartments(res.data);
-    } catch (err) {}
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load departments');
+    }
   };
 
   useEffect(() => {
@@ -115,7 +117,7 @@ export const Employees = () => {
         setTotalPages(res.data.total_pages);
       }
     } catch (err) {
-      toast.error('Failed to load employees list');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load employees list');
     } finally {
       setLoading(false);
     }

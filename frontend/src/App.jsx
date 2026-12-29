@@ -39,6 +39,9 @@ const Settings = lazyNamed(() => import('./pages/Settings'), 'Settings');
 const UsersPage = lazyNamed(() => import('./pages/Users'), 'UsersPage');
 const SyncConflicts = lazyNamed(() => import('./pages/SyncConflicts'), 'SyncConflicts');
 const RegisteredDevices = lazyNamed(() => import('./pages/RegisteredDevices'), 'RegisteredDevices');
+const MyAttendance = lazyNamed(() => import('./pages/MyAttendance'), 'MyAttendance');
+const MyLeaves = lazyNamed(() => import('./pages/MyLeaves'), 'MyLeaves');
+const ChangePassword = lazyNamed(() => import('./pages/ChangePassword'), 'ChangePassword');
 const NotFound = lazyNamed(() => import('./pages/NotFound'), 'NotFound');
 
 const RouteFallback = () => (
@@ -52,9 +55,9 @@ const RouteFallback = () => (
  * and redirects authenticated users straight to their dashboard workspace.
  */
 const HomeRoute = () => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, isEmployee } = useAuth();
   if (!loading && isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={isEmployee ? '/my-attendance' : '/dashboard'} replace />;
   }
   return <Landing />;
 };
@@ -105,18 +108,86 @@ export const App = () => {
                       </ProtectedRoute>
                     }
                   >
-                    {/* Workforce & Operations Routes */}
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/dashboard/*" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/employee/*" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/manager/*" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/attendance" element={<Attendance />} />
-                    <Route path="/employees" element={<Employees />} />
-                    <Route path="/employees/:id" element={<EmployeeDetail />} />
-                    <Route path="/leaves" element={<Leaves />} />
-                    <Route path="/departments" element={<Departments />} />
+                    {/* Self-Service & Shared Authenticated Routes (All Roles) */}
+                    <Route path="/my-attendance" element={<MyAttendance />} />
+                    <Route path="/my-leaves" element={<MyLeaves />} />
                     <Route path="/holidays" element={<Holidays />} />
-                    <Route path="/reports" element={<Reports />} />
+                    <Route path="/change-password" element={<ChangePassword />} />
+                    <Route path="/employee/*" element={<Navigate to="/my-attendance" replace />} />
+
+                    {/* Workforce & Operations Routes (Admin & Manager Only) */}
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Dashboard />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/dashboard/*"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Navigate to="/dashboard" replace />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/manager/*"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Navigate to="/dashboard" replace />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/attendance"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Attendance />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/employees"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Employees />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/employees/:id"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <EmployeeDetail />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/leaves"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Leaves />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/departments"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Departments />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/reports"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <Reports />
+                        </ProtectedRoute>
+                      }
+                    />
                     <Route
                       path="/sync-conflicts"
                       element={

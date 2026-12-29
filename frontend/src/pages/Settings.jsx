@@ -42,7 +42,7 @@ export const Settings = () => {
         // non-critical
       }
     } catch (err) {
-      toast.error('Failed to load system settings');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load system settings');
     } finally {
       setLoading(false);
     }

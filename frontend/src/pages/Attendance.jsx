@@ -55,7 +55,9 @@ export const Attendance = () => {
   const [correctionLoading, setCorrectionLoading] = useState(false);
 
   const toast = useToast();
-  const { isManager, canMarkAttendance } = useAuth();
+  const { isManager, isStrictManager, linkedEmployeeId } = useAuth();
+  const isSelfLocked = (employeeId) =>
+    isStrictManager && linkedEmployeeId !== null && employeeId === linkedEmployeeId;
 
   // Load departments
   useEffect(() => {
@@ -64,7 +66,7 @@ export const Attendance = () => {
         const res = await departmentApi.getDepartments(true);
         if (res.success) setDepartments(res.data);
       } catch (err) {
-        // ignore
+        toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load departments');
       }
     };
     fetchDepts();
@@ -85,7 +87,7 @@ export const Attendance = () => {
         setSheetItems(formatted);
       }
     } catch (err) {
-      toast.error('Failed to load attendance sheet');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load attendance sheet');
     } finally {
       setLoading(false);
     }
@@ -104,14 +106,17 @@ export const Attendance = () => {
   // Bulk set all statuses
   const handleSetAllStatus = (newStatus) => {
     setSheetItems((prev) =>
-      prev.map((item) => ({
-        ...item,
-        status: newStatus,
-        check_in_time: newStatus === 'PRESENT' || newStatus === 'WORK_FROM_HOME' ? '09:00' : (newStatus === 'HALF_DAY' ? '09:00' : ''),
-        check_out_time: newStatus === 'PRESENT' || newStatus === 'WORK_FROM_HOME' ? '18:00' : (newStatus === 'HALF_DAY' ? '13:00' : ''),
-      }))
+      prev.map((item) => {
+        if (isSelfLocked(item.employee_id)) return item;
+        return {
+          ...item,
+          status: newStatus,
+          check_in_time: newStatus === 'PRESENT' || newStatus === 'WORK_FROM_HOME' ? '09:00' : (newStatus === 'HALF_DAY' ? '09:00' : ''),
+          check_out_time: newStatus === 'PRESENT' || newStatus === 'WORK_FROM_HOME' ? '18:00' : (newStatus === 'HALF_DAY' ? '13:00' : ''),
+        };
+      })
     );
-    toast.info(`Set all listed employees to ${newStatus}`);
+    toast.info(`Set eligible employees to ${newStatus}`);
   };
 
   // Modify individual row
@@ -137,23 +142,31 @@ export const Attendance = () => {
     });
   };
 
-  // Save all bulk records
+  // Save all bulk records (skip a Manager's own linked row — Admin only)
   const handleSaveAll = async () => {
     setSaving(true);
     try {
-      const records = sheetItems.map((item) => ({
-        employee_id: item.employee_id,
-        status: item.status,
-        check_in_time: item.check_in_time ? `${item.check_in_time}:00` : null,
-        check_out_time: item.check_out_time ? `${item.check_out_time}:00` : null,
-        remarks: item.remarks || null,
-      }));
+      const records = sheetItems
+        .filter((item) => !isSelfLocked(item.employee_id))
+        .map((item) => ({
+          employee_id: item.employee_id,
+          status: item.status,
+          check_in_time: item.check_in_time ? `${item.check_in_time}:00` : null,
+          check_out_time: item.check_out_time ? `${item.check_out_time}:00` : null,
+          remarks: item.remarks || null,
+        }));
+
+      if (records.length === 0) {
+        toast.info('No editable employee records to save.');
+        setSaving(false);
+        return;
+      }
 
       await attendanceApi.markBulk(selectedDate, records);
       toast.success(`Attendance successfully saved for ${records.length} employees`);
       fetchSheet();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to save attendance records');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to save attendance records');
     } finally {
       setSaving(false);
     }
@@ -195,7 +208,7 @@ export const Attendance = () => {
       setCorrectionTarget(null);
       fetchSheet();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to apply attendance correction');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to apply attendance correction');
     } finally {
       setCorrectionLoading(false);
     }
@@ -211,7 +224,7 @@ export const Attendance = () => {
       });
       toast.success(`Exported department attendance for ${selectedDate}`);
     } catch (err) {
-      toast.error('Failed to export daily attendance sheet');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to export daily attendance sheet');
     } finally {
       setExporting(false);
     }
@@ -241,7 +254,7 @@ export const Attendance = () => {
           >
             Export Sheet (.xlsx)
           </Button>
-          {canMarkAttendance && (
+          {isManager && (
             <>
               <Button
                 variant="outline"
@@ -310,7 +323,7 @@ export const Attendance = () => {
           </div>
 
           {/* Quick Bulk Action Buttons */}
-          {canMarkAttendance && (
+          {isManager && (
             <div className="flex items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800">
               <span className="text-xs font-semibold text-slate-400 mr-1">Quick:</span>
               <Button
@@ -363,10 +376,12 @@ export const Attendance = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm text-slate-700 dark:text-slate-200">
-                {sheetItems.map((item, idx) => (
+                {sheetItems.map((item, idx) => {
+                  const locked = isSelfLocked(item.employee_id);
+                  return (
                   <tr
                     key={item.employee_id}
-                    className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors"
+                    className={`hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors ${locked ? 'opacity-75' : ''}`}
                   >
                     {/* Employee Info */}
                     <td className="py-3.5 px-4 pl-6">
@@ -394,8 +409,9 @@ export const Attendance = () => {
                     <td className="py-3.5 px-4">
                       <select
                         value={item.status}
+                        disabled={locked}
                         onChange={(e) => handleRowChange(idx, 'status', e.target.value)}
-                        className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border transition-all cursor-pointer ${
+                        className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border transition-all disabled:cursor-not-allowed disabled:opacity-60 ${locked ? '' : 'cursor-pointer'} ${
                           item.status === 'PRESENT'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
                             : item.status === 'ABSENT'
@@ -422,7 +438,7 @@ export const Attendance = () => {
                       <input
                         type="time"
                         value={item.check_in_time || ''}
-                        disabled={item.status === 'ABSENT' || item.status === 'LEAVE' || item.status === 'WEEK_OFF'}
+                        disabled={locked || item.status === 'ABSENT' || item.status === 'LEAVE' || item.status === 'WEEK_OFF'}
                         onChange={(e) => handleRowChange(idx, 'check_in_time', e.target.value)}
                         className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-200 disabled:opacity-40"
                       />
@@ -433,7 +449,7 @@ export const Attendance = () => {
                       <input
                         type="time"
                         value={item.check_out_time || ''}
-                        disabled={item.status === 'ABSENT' || item.status === 'LEAVE' || item.status === 'WEEK_OFF'}
+                        disabled={locked || item.status === 'ABSENT' || item.status === 'LEAVE' || item.status === 'WEEK_OFF'}
                         onChange={(e) => handleRowChange(idx, 'check_out_time', e.target.value)}
                         className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-slate-800 dark:text-slate-200 disabled:opacity-40"
                       />
@@ -444,15 +460,18 @@ export const Attendance = () => {
                       <input
                         type="text"
                         placeholder="Optional remarks"
+                        disabled={locked}
                         value={item.remarks || ''}
                         onChange={(e) => handleRowChange(idx, 'remarks', e.target.value)}
-                        className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 w-full max-w-[180px]"
+                        className="text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-slate-800 dark:text-slate-200 w-full max-w-[180px] disabled:opacity-40"
                       />
                     </td>
 
                     {/* Action Buttons */}
                     <td className="py-3.5 px-4 pr-6 text-right">
-                      {item.attendance_id ? (
+                      {locked ? (
+                        <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">Admin only</span>
+                      ) : item.attendance_id ? (
                         isManager ? (
                           <Button
                             variant="ghost"
@@ -471,7 +490,8 @@ export const Attendance = () => {
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

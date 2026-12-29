@@ -65,7 +65,7 @@ export const AuditLogs = () => {
         setTotalPages(res.data.total_pages);
       }
     } catch (err) {
-      toast.error('Failed to load system audit logs');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load system audit logs');
     } finally {
       setLoading(false);
     }

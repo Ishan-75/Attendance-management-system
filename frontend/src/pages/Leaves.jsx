@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Navigate } from 'react-router-dom';
 import { leaveApi } from '../api/leaveApi';
 import { employeeApi } from '../api/employeeApi';
 import { useAuth } from '../context/AuthContext';
@@ -62,24 +63,42 @@ export const Leaves = () => {
   const [decisionLoading, setDecisionLoading] = useState(false);
 
   const toast = useToast();
-  const { isManager, isSupervisor } = useAuth();
+  const { isManager, isStrictManager, isEmployee, linkedEmployeeId } = useAuth();
 
   useEffect(() => {
+    if (isEmployee) return;
     const fetchEmployeesList = async () => {
       try {
-        const res = await employeeApi.getEmployees({ limit: 100, status_filter: 'ACTIVE' });
-        if (res.success && res.data) {
-          setEmployees(res.data.items);
-          if (res.data.items.length > 0 && !formData.employee_id) {
-            setFormData((prev) => ({ ...prev, employee_id: res.data.items[0].id }));
+        const firstRes = await employeeApi.getEmployees({ page: 1, page_size: 100, status_filter: 'ACTIVE' });
+        if (firstRes.success && firstRes.data) {
+          let all = [...(firstRes.data.items || [])];
+          const totalPages = firstRes.data.total_pages || 1;
+          for (let p = 2; p <= totalPages; p += 1) {
+            const nextRes = await employeeApi.getEmployees({ page: p, page_size: 100, status_filter: 'ACTIVE' });
+            if (nextRes.success && nextRes.data?.items) {
+              all = all.concat(nextRes.data.items);
+            }
+          }
+          setEmployees(all);
+          if (all.length > 0) {
+            const preferred =
+              (linkedEmployeeId && all.find((e) => e.id === linkedEmployeeId)?.id) ||
+              all[0].id;
+            setFormData((prev) => ({
+              ...prev,
+              employee_id: prev.employee_id || String(preferred),
+            }));
           }
         }
-      } catch (err) {}
+      } catch (err) {
+        toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load employees list');
+      }
     };
     fetchEmployeesList();
-  }, []);
+  }, [isEmployee, linkedEmployeeId]);
 
   const fetchLeaves = async () => {
+    if (isEmployee) return;
     setLoading(true);
     try {
       const res = await leaveApi.getLeaves({
@@ -93,7 +112,7 @@ export const Leaves = () => {
         setTotalPages(res.data.total_pages);
       }
     } catch (err) {
-      toast.error('Failed to load leave applications');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load leave applications');
     } finally {
       setLoading(false);
     }
@@ -101,7 +120,11 @@ export const Leaves = () => {
 
   useEffect(() => {
     fetchLeaves();
-  }, [page, statusFilter]);
+  }, [page, statusFilter, isEmployee]);
+
+  if (isEmployee) {
+    return <Navigate to="/my-leaves" replace />;
+  }
 
   // Auto calculate number of days when dates change
   const handleDateChange = (field, value) => {
@@ -184,7 +207,7 @@ export const Leaves = () => {
           </p>
         </div>
 
-        {isSupervisor && (
+        {isManager && (
           <Button
             variant="primary"
             size="md"
@@ -288,7 +311,11 @@ export const Leaves = () => {
 
                   <td className="py-3.5 px-4 pr-6 text-right">
                     {leave.status === 'PENDING' ? (
-                      isManager ? (
+                      isStrictManager && linkedEmployeeId !== null && leave.employee_id === linkedEmployeeId ? (
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                          Admin approval required
+                        </span>
+                      ) : isManager ? (
                         <div className="flex items-center justify-end gap-1.5">
                           <Button
                             variant="success"
@@ -351,10 +378,16 @@ export const Leaves = () => {
             required
             value={formData.employee_id}
             onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
+            placeholder={employees.length === 0 ? 'No active employees available' : 'Select an employee'}
             options={employees.map((e) => ({
-              value: e.id,
+              value: String(e.id),
               label: `${e.full_name} (${e.employee_id}) - ${e.department?.name || 'Dept'}`,
             }))}
+            helperText={
+              employees.length === 0
+                ? 'Create an active employee record before submitting a leave request.'
+                : undefined
+            }
           />
 
           <Select

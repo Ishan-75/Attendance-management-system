@@ -10,56 +10,81 @@ import {
   History,
   Database,
   Settings,
-  Sparkles,
-  ChevronRight,
   SunMedium,
   LogOut,
   UserCheck,
   Smartphone,
-  AlertTriangle
+  AlertTriangle,
+  KeyRound,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ isOpen, onClose }) => {
-  const { user, isAdmin, isManager, logout } = useAuth();
+  const { user, isAdmin, isManager, isEmployee, logout } = useAuth();
   const location = useLocation();
 
-  const analyticsItems = [
-    { name: 'Reports & Export', path: '/reports', icon: FileSpreadsheet },
-    { name: 'Departments', path: '/departments', icon: Building2 },
-    { name: 'Company Holidays', path: '/holidays', icon: SunMedium },
-  ];
-  if (isManager) {
-    analyticsItems.push({ name: 'Sync Conflicts', path: '/sync-conflicts', icon: AlertTriangle });
-  }
+  let navSections = [];
 
-  const navSections = [
-    {
-      title: 'Workforce',
-      items: [
-        { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-        { name: 'Attendance Sheet', path: '/attendance', icon: CalendarCheck },
-        { name: 'Employees', path: '/employees', icon: Users },
-        { name: 'Leave Requests', path: '/leaves', icon: CalendarDays },
-      ],
-    },
-    {
-      title: 'Analytics & Management',
-      items: analyticsItems,
-    },
-  ];
+  if (isEmployee) {
+    navSections = [
+      {
+        title: 'Self Service',
+        items: [
+          { name: 'My Attendance', path: '/my-attendance', icon: CalendarClock },
+          { name: 'My Leaves', path: '/my-leaves', icon: CalendarDays },
+          { name: 'Company Holidays', path: '/holidays', icon: SunMedium },
+        ],
+      },
+      {
+        title: 'Account',
+        items: [
+          { name: 'Change Password', path: '/change-password', icon: KeyRound },
+        ],
+      },
+    ];
+  } else {
+    navSections = [
+      {
+        title: 'Workforce',
+        items: [
+          { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+          { name: 'Attendance Sheet', path: '/attendance', icon: CalendarCheck },
+          { name: 'Employees', path: '/employees', icon: Users },
+          { name: 'Leave Requests', path: '/leaves', icon: CalendarDays },
+        ],
+      },
+      {
+        title: 'Analytics & Management',
+        items: [
+          { name: 'Reports & Export', path: '/reports', icon: FileSpreadsheet },
+          { name: 'Departments', path: '/departments', icon: Building2 },
+          { name: 'Company Holidays', path: '/holidays', icon: SunMedium },
+          ...(isManager ? [{ name: 'Sync Conflicts', path: '/sync-conflicts', icon: AlertTriangle }] : []),
+        ],
+      },
+      {
+        title: 'Self Service',
+        items: [
+          { name: 'My Attendance', path: '/my-attendance', icon: CalendarClock },
+          { name: 'My Leaves', path: '/my-leaves', icon: CalendarDays },
+          { name: 'Change Password', path: '/change-password', icon: KeyRound },
+        ],
+      },
+    ];
 
-  if (isAdmin) {
-    navSections.push({
-      title: 'Administration',
-      items: [
-        { name: 'Registered Devices', path: '/devices', icon: Smartphone },
-        { name: 'User Accounts', path: '/users', icon: UserCheck },
-        { name: 'Audit Logs', path: '/audit-logs', icon: History },
-        { name: 'Backup & Restore', path: '/backup-restore', icon: Database },
-        { name: 'System Settings', path: '/settings', icon: Settings },
-      ],
-    });
+    if (isAdmin) {
+      navSections.push({
+        title: 'Administration',
+        items: [
+          { name: 'Registered Devices', path: '/devices', icon: Smartphone },
+          { name: 'User Accounts', path: '/users', icon: UserCheck },
+          { name: 'Audit Logs', path: '/audit-logs', icon: History },
+          { name: 'Backup & Restore', path: '/backup-restore', icon: Database },
+          { name: 'System Settings', path: '/settings', icon: Settings },
+        ],
+      });
+    }
   }
 
   return (
@@ -123,11 +148,13 @@ export const Sidebar = ({ isOpen, onClose }) => {
                   >
                     <div className="flex items-center gap-3">
                       <Icon
-                        className={`w-4 h-4 transition-colors ${
+                        className={`w-4 h-4 shrink-0 transition-colors ${
                           isActive
                             ? 'text-blue-600 dark:text-blue-400'
                             : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-300'
                         }`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
                       />
                       <span>{item.name}</span>
                     </div>
@@ -158,11 +185,13 @@ export const Sidebar = ({ isOpen, onClose }) => {
               </div>
             </div>
             <button
+              type="button"
               onClick={logout}
               title="Logout"
+              aria-label="Log out"
               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
         </div>

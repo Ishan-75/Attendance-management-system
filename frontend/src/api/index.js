@@ -1,4 +1,5 @@
 export { authApi } from './authApi';
+export { meApi } from './meApi';
 export { employeeApi } from './employeeApi';
 export { attendanceApi } from './attendanceApi';
 export { leaveApi } from './leaveApi';

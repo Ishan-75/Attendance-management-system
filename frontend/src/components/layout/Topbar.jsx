@@ -6,17 +6,15 @@ import { useTheme } from '../../context/ThemeContext';
 import { useSync } from '../../context/SyncContext';
 
 export const Topbar = ({ onOpenSidebar }) => {
-  const { user, isAdmin, isManager, isViewer } = useAuth();
+  const { user, isAdmin, isManager, isEmployee } = useAuth();
   const { toggleTheme, isDark } = useTheme();
   const { isOnline, isSyncing, pendingCount, conflictsCount, syncNow } = useSync();
 
   const roleBadgeLabel = isAdmin
     ? 'Admin Console'
-    : isManager
-    ? 'Manager Portal'
-    : isViewer
-    ? 'Read-Only Viewer'
-    : 'Supervisor Workspace';
+    : isEmployee
+    ? 'Employee Portal'
+    : 'Manager Portal';
 
   return (
     <header className="h-16 sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 lg:px-8 transition-colors">
@@ -28,7 +26,7 @@ export const Topbar = ({ onOpenSidebar }) => {
           aria-label="Open navigation menu"
           className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition-colors"
         >
-          <Menu className="w-5 h-5" />
+          <Menu className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
 
         <div className="hidden sm:flex items-center gap-2">
@@ -62,7 +60,7 @@ export const Topbar = ({ onOpenSidebar }) => {
               title="Synchronize local changes with central database"
               className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} strokeWidth={1.75} aria-hidden="true" />
               <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
             </button>
           )}
@@ -73,7 +71,7 @@ export const Topbar = ({ onOpenSidebar }) => {
               to="/sync-conflicts"
               className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-300 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-700 animate-bounce"
             >
-              <AlertTriangle className="w-3.5 h-3.5" />
+              <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>{conflictsCount} Conflict{conflictsCount > 1 ? 's' : ''}</span>
             </Link>
           )}
@@ -86,7 +84,7 @@ export const Topbar = ({ onOpenSidebar }) => {
           aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors active:scale-90"
         >
-          {isDark ? <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300" /> : <Moon className="w-4 h-4 text-slate-600 transition-transform duration-300" />}
+          {isDark ? <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300" strokeWidth={1.75} aria-hidden="true" /> : <Moon className="w-4 h-4 text-slate-600 transition-transform duration-300" strokeWidth={1.75} aria-hidden="true" />}
         </button>
 
         {/* User Pill */}

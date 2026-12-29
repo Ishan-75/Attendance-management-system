@@ -39,9 +39,9 @@ export const Button = ({
       {...props}
     >
       {loading ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+        <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : Icon ? (
-        <Icon className="w-4 h-4 shrink-0" />
+        <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
       ) : null}
       <span>{children}</span>
     </button>

@@ -21,7 +21,7 @@ export const RegisteredDevices = () => {
         setDevices(res.data);
       }
     } catch (err) {
-      toast.error('Failed to load registered devices');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load registered devices');
     } finally {
       setLoading(false);
     }
@@ -44,10 +44,12 @@ export const RegisteredDevices = () => {
         </div>
 
         <button
+          type="button"
           onClick={fetchDevices}
+          aria-label="Refresh registered devices"
           className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition-colors"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           <span>Refresh</span>
         </button>
       </div>
@@ -80,9 +82,9 @@ export const RegisteredDevices = () => {
                 <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-white">
                   <div className="flex items-center gap-2">
                     {dev.platform === 'android' ? (
-                      <Smartphone className="w-4 h-4 text-emerald-500" />
+                      <Smartphone className="w-4 h-4 text-emerald-500" strokeWidth={1.75} aria-hidden="true" />
                     ) : (
-                      <Laptop className="w-4 h-4 text-blue-500" />
+                      <Laptop className="w-4 h-4 text-blue-500" strokeWidth={1.75} aria-hidden="true" />
                     )}
                     <span>{dev.device_name}</span>
                   </div>

@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!robots\\.txt$|sitemap\\.xml$|favicon\\.svg$|favicon\\.png$|manifest\\.webmanifest$|assets/).*)",
+      "source": "/api/:path*",
+      "destination": "https://attendance-management-system-2-xzqj.onrender.com/api/:path*"
+    },
+    {
+      "source": "/((?!api/|robots\\.txt$|sitemap\\.xml$|favicon\\.svg$|favicon\\.png$|manifest\\.webmanifest$|assets/).*)",
       "destination": "/index.html"
     }
   ],
@@ -50,6 +54,7 @@
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
     },
+    { "source": "/api/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
     { "source": "/login", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
     { "source": "/login/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
     { "source": "/forgot-password", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
@@ -75,6 +80,9 @@
     { "source": "/users", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
     { "source": "/audit-logs", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
     { "source": "/backup-restore", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
-    { "source": "/settings", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+    { "source": "/settings", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/my-attendance", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/my-leaves", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] },
+    { "source": "/change-password", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
   ]
 }

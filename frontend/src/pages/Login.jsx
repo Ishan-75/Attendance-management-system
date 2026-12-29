@@ -26,9 +26,16 @@ export const Login = () => {
     setLoading(true);
 
     try {
-      await login(usernameOrEmail.trim(), password);
+      const loggedInUser = await login(usernameOrEmail.trim(), password);
       toast.success('Welcome back! Login successful.');
-      navigate(from, { replace: true });
+      const defaultPath = loggedInUser?.role === 'EMPLOYEE' ? '/my-attendance' : '/dashboard';
+      const destination =
+        loggedInUser?.role === 'EMPLOYEE'
+          ? rawFrom && ['/my-attendance', '/my-leaves', '/holidays', '/change-password'].includes(rawFrom)
+            ? rawFrom
+            : defaultPath
+          : from;
+      navigate(destination, { replace: true });
     } catch (err) {
       const msg = err.response?.data?.detail || err.response?.data?.message || err.message || 'Login failed. Please check credentials.';
       setErrorMsg(msg);

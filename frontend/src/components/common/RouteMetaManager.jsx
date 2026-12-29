@@ -113,6 +113,21 @@ const ROUTE_META = {
     description: 'Administrative shift policies and system configuration.',
     robots: 'noindex, nofollow',
   },
+  '/my-attendance': {
+    title: 'My Attendance | ShiftHorizon AMS',
+    description: 'Personal read-only attendance calendar and history.',
+    robots: 'noindex, nofollow',
+  },
+  '/my-leaves': {
+    title: 'My Leaves | ShiftHorizon AMS',
+    description: 'Personal leave requests and history.',
+    robots: 'noindex, nofollow',
+  },
+  '/change-password': {
+    title: 'Change Password | ShiftHorizon AMS',
+    description: 'Update your ShiftHorizon AMS account password.',
+    robots: 'noindex, nofollow',
+  },
 };
 
 function setMetaTag(attr, key, content) {

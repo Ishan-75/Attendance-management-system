@@ -62,7 +62,9 @@ export const Reports = () => {
       try {
         const res = await departmentApi.getDepartments(true);
         if (res.success) setDepartments(res.data);
-      } catch (err) {}
+      } catch (err) {
+        toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load departments');
+      }
     };
     fetchDepts();
   }, []);
@@ -80,7 +82,7 @@ export const Reports = () => {
         setReportRows(res.data);
       }
     } catch (err) {
-      toast.error('Failed to generate attendance report');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to generate attendance report');
     } finally {
       setLoading(false);
     }
@@ -103,7 +105,12 @@ export const Reports = () => {
       await reportApi.downloadReport(format, params);
       toast.success(`Exported report as ${format.toUpperCase()}`);
     } catch (err) {
-      toast.error(`Failed to export report as ${format.toUpperCase()}`);
+      toast.error(
+        err.response?.data?.message ||
+          err.response?.data?.detail ||
+          err.message ||
+          `Failed to export report as ${format.toUpperCase()}`
+      );
     } finally {
       setExporting(null);
     }

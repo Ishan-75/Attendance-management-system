@@ -25,7 +25,7 @@ export const SyncConflicts = () => {
         setConflicts(res.data);
       }
     } catch (err) {
-      toast.error('Failed to load pending sync conflicts');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load pending sync conflicts');
     } finally {
       setLoading(false);
     }
@@ -45,7 +45,7 @@ export const SyncConflicts = () => {
         refreshConflictsCount();
       }
     } catch (err) {
-      toast.error('Failed to resolve sync conflict');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to resolve sync conflict');
     } finally {
       setResolvingId(null);
     }
@@ -100,7 +100,7 @@ export const SyncConflicts = () => {
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                      <AlertTriangle className="w-5 h-5" />
+                      <AlertTriangle className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -128,7 +128,7 @@ export const SyncConflicts = () => {
                   <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/30 dark:border-blue-900/60 dark:bg-blue-950/20">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                        Current Server State (MySQL)
+                        Current Server State (PostgreSQL)
                       </span>
                       <Badge variant={serverData.status || 'PRESENT'} size="sm">
                         {serverData.status || 'PRESENT'}

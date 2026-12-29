@@ -28,7 +28,7 @@ export const Holidays = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const { isManager } = useAuth();
+  const { isAdmin } = useAuth();
   const toast = useToast();
 
   const fetchHolidays = async () => {
@@ -37,7 +37,7 @@ export const Holidays = () => {
       const res = await holidayApi.getHolidays();
       if (res.success) setHolidays(res.data);
     } catch (err) {
-      toast.error('Failed to load holidays');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load holidays');
     } finally {
       setLoading(false);
     }
@@ -98,7 +98,7 @@ export const Holidays = () => {
       setDeleteTarget(null);
       fetchHolidays();
     } catch (err) {
-      toast.error('Failed to delete holiday');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to delete holiday');
     } finally {
       setDeleteLoading(false);
     }
@@ -116,7 +116,7 @@ export const Holidays = () => {
           </p>
         </div>
 
-        {isManager && (
+        {isAdmin && (
           <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
             Add Holiday
           </Button>
@@ -158,7 +158,7 @@ export const Holidays = () => {
                     </Badge>
                   </td>
                   <td className="py-3.5 px-4 pr-6 text-right">
-                    {isManager ? (
+                    {isAdmin ? (
                       <div className="flex items-center justify-end gap-1.5">
                         <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(hol)}>
                           Edit

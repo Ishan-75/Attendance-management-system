@@ -56,9 +56,9 @@ export const PublicHeader = () => {
             className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-90"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 rotate-0" aria-hidden="true" />
+              <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 rotate-0" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Moon className="w-4 h-4 transition-transform duration-300 rotate-0" aria-hidden="true" />
+              <Moon className="w-4 h-4 transition-transform duration-300 rotate-0" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
           <Link
@@ -66,7 +66,7 @@ export const PublicHeader = () => {
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-500/20 transition-colors"
           >
             Sign In
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
         </div>
       </div>

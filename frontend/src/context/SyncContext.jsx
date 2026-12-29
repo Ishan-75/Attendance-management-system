@@ -47,7 +47,7 @@ export const SyncProvider = ({ children }) => {
     } catch (e) {
       // ignore
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isManager]);
 
   // Main synchronization engine
   const syncNow = useCallback(async (silent = false) => {
@@ -99,10 +99,11 @@ export const SyncProvider = ({ children }) => {
     } finally {
       setIsSyncing(false);
     }
-  }, [deviceId, isAuthenticated, user, lastSyncTime, refreshPendingCount, refreshConflictsCount, toast]);
+  }, [deviceId, isAuthenticated, isManager, user, lastSyncTime, refreshPendingCount, refreshConflictsCount, toast]);
 
   // Queue an offline operation (with instant push if currently online)
   const queueChange = useCallback(async (entityType, entityId, operation, payload) => {
+    if (!isManager) return;
     try {
       await offlineDb.enqueueOperation({
         entity_type: entityType,
@@ -121,7 +122,7 @@ export const SyncProvider = ({ children }) => {
     } catch (err) {
       toast.error('Failed to write offline change to local database');
     }
-  }, [isAuthenticated, refreshPendingCount, syncNow, toast]);
+  }, [isAuthenticated, isManager, refreshPendingCount, syncNow, toast]);
 
   // Listen to network status changes
   useEffect(() => {

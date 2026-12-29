@@ -38,7 +38,7 @@ export const Dashboard = () => {
 
   const toast = useToast();
   const { isDark } = useTheme();
-  const { isAdmin, isManager } = useAuth();
+  const { isAdmin, isManager, isStrictManager, linkedEmployeeId } = useAuth();
 
   const fetchDashboard = async (targetDate) => {
     setLoading(true);
@@ -48,7 +48,7 @@ export const Dashboard = () => {
         setData(res.data);
       }
     } catch (err) {
-      toast.error('Failed to load dashboard metrics');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load dashboard metrics');
     } finally {
       setLoading(false);
     }
@@ -71,7 +71,7 @@ export const Dashboard = () => {
       }
       fetchDashboard(selectedDate);
     } catch (err) {
-      toast.error('Failed to process leave decision');
+      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to process leave decision');
     } finally {
       setActionLoading(false);
       setActionLeave(null);
@@ -279,11 +279,11 @@ export const Dashboard = () => {
       </div>
 
       {/* Pending Leave Requests & Recent Activity Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className={`grid grid-cols-1 ${isAdmin ? 'lg:grid-cols-2' : ''} gap-6`}>
         {/* Pending Leaves Card */}
         <Card
           title="Pending Leave Applications"
-          subtitle="Requests awaiting supervisor review"
+          subtitle="Requests awaiting manager review"
           action={
             <Link
               to="/leaves"
@@ -315,7 +315,11 @@ export const Dashboard = () => {
                     </p>
                   </div>
 
-                  {isManager && (
+                  {isStrictManager && linkedEmployeeId !== null && leave.employee_id === linkedEmployeeId ? (
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400 shrink-0">
+                      Admin approval required
+                    </span>
+                  ) : isManager ? (
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Button
                         variant="success"
@@ -338,59 +342,59 @@ export const Dashboard = () => {
                         Reject
                       </Button>
                     </div>
-                  )}
+                  ) : null}
                 </div>
               ))
             )}
           </div>
         </Card>
 
-        {/* Recent Audit Activities Feed */}
-        <Card
-          title="System Audit Feed"
-          subtitle="Recent operational and workforce logs"
-          action={
-            isAdmin ? (
+        {/* Recent Audit Activities Feed (ADMIN ONLY) */}
+        {isAdmin && (
+          <Card
+            title="System Audit Feed"
+            subtitle="Recent operational and workforce logs"
+            action={
               <Link
                 to="/audit-logs"
                 className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1"
               >
                 Audit Trail <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
-            ) : null
-          }
-        >
-          {recent_activities.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-400">
-              No audit activity recorded yet.
-            </div>
-          ) : (
-            <AnimatedList
-              items={recent_activities.map((log) => ({
-                id: log.id,
-                title: log.description,
-                description: `By ${log.user_name}`,
-                meta: log.timestamp,
-              }))}
-              animation="pop"
-              theme={isDark ? 'dark' : 'light'}
-              width="100%"
-              maxHeight={320}
-              radius={12}
-              gap={8}
-              stagger={0.04}
-              fadeSize={36}
-              frame={false}
-              showGradients
-              displayScrollbar
-              selectOnHover
-              enableArrowNavigation
-              loop={false}
-              animateOnce
-              initialSelectedIndex={-1}
-            />
-          )}
-        </Card>
+            }
+          >
+            {recent_activities.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400">
+                No audit activity recorded yet.
+              </div>
+            ) : (
+              <AnimatedList
+                items={recent_activities.map((log) => ({
+                  id: log.id,
+                  title: log.description,
+                  description: `By ${log.user_name}`,
+                  meta: log.timestamp,
+                }))}
+                animation="pop"
+                theme={isDark ? 'dark' : 'light'}
+                width="100%"
+                maxHeight={320}
+                radius={12}
+                gap={8}
+                stagger={0.04}
+                fadeSize={36}
+                frame={false}
+                showGradients
+                displayScrollbar
+                selectOnHover
+                enableArrowNavigation
+                loop={false}
+                animateOnce
+                initialSelectedIndex={-1}
+              />
+            )}
+          </Card>
+        )}
       </div>
 
       {/* Confirmation Dialog for Quick Leave Decision */}

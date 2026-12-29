@@ -1,69 +1,54 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { authApi } from '../api/authApi';
+import {
+  clearInMemorySession,
+  getAccessToken,
+  getMemoryUser,
+  getTokenExpiresAt,
+  hasSessionHint,
+  isTokenExpiringSoon,
+  refreshAccessToken,
+  setSessionState,
+  subscribeAuthEvents,
+  updateMemoryUser,
+} from '../api/tokenManager';
 
 const AuthContext = createContext(null);
 
-// Renew silently when less than 75% of lifetime remains (or within 24h), checking at least every 6h.
-// Clamped well below setTimeout's 32-bit signed int max (~24.8 days).
-const MAX_TIMER_MS = 6 * 60 * 60 * 1000;
-const MIN_TIMER_MS = 60 * 1000;
-const RENEW_WINDOW_RATIO = 0.75;
+// Proactively renew ~2 minutes before a 15-minute access token expires
+const RENEW_BEFORE_EXPIRY_MS = 2 * 60 * 1000;
+const MIN_TIMER_MS = 15 * 1000;
+const MAX_TIMER_MS = 5 * 60 * 1000;
 
-function parseJwtPayload(jwt) {
-  try {
-    const parts = jwt.split('.');
-    if (parts.length !== 3) return null;
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
-    return JSON.parse(atob(padded));
-  } catch {
-    return null;
-  }
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/features',
+  '/about',
+  '/login',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+]);
+
+function isPublicPath(pathname) {
+  return PUBLIC_PATHS.has(pathname);
 }
 
-function shouldRenewToken(jwt) {
-  const payload = parseJwtPayload(jwt);
-  if (!payload || typeof payload.exp !== 'number') return true;
-  const nowSec = Date.now() / 1000;
-  const remainingSec = payload.exp - nowSec;
-  if (remainingSec <= 0) return false;
-  if (typeof payload.iat === 'number' && payload.exp > payload.iat) {
-    const totalSec = payload.exp - payload.iat;
-    return remainingSec < totalSec * RENEW_WINDOW_RATIO;
-  }
-  return remainingSec < 24 * 60 * 60;
-}
-
-function getNextCheckDelayMs(jwt) {
-  const payload = parseJwtPayload(jwt);
-  if (!payload || typeof payload.exp !== 'number') return MIN_TIMER_MS;
-  const remainingMs = payload.exp * 1000 - Date.now();
-  if (remainingMs <= 0) return MIN_TIMER_MS;
-  return Math.min(MAX_TIMER_MS, Math.max(MIN_TIMER_MS, Math.floor(remainingMs * 0.25)));
-}
-
-function readStoredUser() {
-  try {
-    const saved = localStorage.getItem('user_info');
-    return saved ? JSON.parse(saved) : null;
-  } catch {
-    return null;
-  }
+function getNextRefreshDelayMs() {
+  const expiresAt = getTokenExpiresAt();
+  if (!expiresAt) return 60 * 1000;
+  const remainingMs = expiresAt - Date.now() - RENEW_BEFORE_EXPIRY_MS;
+  return Math.min(MAX_TIMER_MS, Math.max(MIN_TIMER_MS, remainingMs));
 }
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(readStoredUser);
-  const [token, setToken] = useState(() => localStorage.getItem('access_token'));
+  const [user, setUser] = useState(() => getMemoryUser());
+  const [token, setToken] = useState(() => getAccessToken());
   const [loading, setLoading] = useState(true);
+  const [sessionUnavailable, setSessionUnavailable] = useState(false);
 
   const renewalTimerRef = useRef(null);
-  const refreshingRef = useRef(false);
-  const activeTokenRef = useRef(token);
   const loggedOutRef = useRef(false);
-
-  useEffect(() => {
-    activeTokenRef.current = token;
-  }, [token]);
 
   const clearRenewalTimer = useCallback(() => {
     if (renewalTimerRef.current) {
@@ -72,14 +57,17 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const clearSession = useCallback(() => {
-    clearRenewalTimer();
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('user_info');
-    activeTokenRef.current = null;
-    setToken(null);
-    setUser(null);
-  }, [clearRenewalTimer]);
+  const clearLocalSession = useCallback(
+    (reason = 'logout') => {
+      loggedOutRef.current = true;
+      clearRenewalTimer();
+      setSessionUnavailable(false);
+      clearInMemorySession(true, reason);
+      setToken(null);
+      setUser(null);
+    },
+    [clearRenewalTimer]
+  );
 
   const logout = useCallback(async () => {
     loggedOutRef.current = true;
@@ -87,68 +75,91 @@ export const AuthProvider = ({ children }) => {
     try {
       await authApi.logout();
     } catch {
-      // ignore network errors during logout
+      // Clear local session even if server is temporarily unreachable
     } finally {
-      clearSession();
+      clearLocalSession('logout');
     }
-  }, [clearRenewalTimer, clearSession]);
+  }, [clearRenewalTimer, clearLocalSession]);
 
-  const renewTokenSilently = useCallback(async () => {
-    const current = activeTokenRef.current || localStorage.getItem('access_token');
-    if (!current || loggedOutRef.current || refreshingRef.current) return false;
+  const renewTokenSilently = useCallback(async (opts = {}) => {
+    if (loggedOutRef.current) return false;
+    const result = await refreshAccessToken(opts);
+    if (result.status === 'ok') {
+      setSessionUnavailable(false);
+      return true;
+    }
+    if (result.status === 'transient_error') {
+      // Keep the existing session alive on network errors or Render cold starts
+      return false;
+    }
+    return false;
+  }, []);
 
-    refreshingRef.current = true;
+  const retrySession = useCallback(async () => {
+    loggedOutRef.current = false;
+    setLoading(true);
     try {
-      const res = await authApi.refreshToken();
-      if (loggedOutRef.current) return false;
-      if (res.success && res.data?.access_token) {
-        const { access_token: nextToken, user: userData } = res.data;
-        localStorage.setItem('access_token', nextToken);
-        activeTokenRef.current = nextToken;
-        setToken(nextToken);
-        if (userData) {
-          localStorage.setItem('user_info', JSON.stringify(userData));
-          setUser(userData);
-        }
-        return true;
+      const result = await refreshAccessToken({ maxRetries: 1, force: true });
+      if (result.status === 'ok') {
+        setSessionUnavailable(false);
+      } else if (result.status === 'transient_error') {
+        setSessionUnavailable(true);
+      } else {
+        setSessionUnavailable(false);
       }
-      return false;
-    } catch (err) {
-      const status = err?.response?.status;
-      if (status === 401 || status === 403) {
-        clearSession();
-      }
-      // Keep session intact on transient network/5xx errors; timer/visibility will retry.
-      return false;
     } finally {
-      refreshingRef.current = false;
+      setLoading(false);
     }
-  }, [clearSession]);
+  }, []);
 
-  // Initial session validation on mount (runs once; silent renewals don't re-trigger loading spinner)
+  // Subscribe to cross-tab & interceptor auth state updates
+  useEffect(() => {
+    const unsubscribe = subscribeAuthEvents((event) => {
+      if (event.type === 'session_updated') {
+        loggedOutRef.current = false;
+        setSessionUnavailable(false);
+        setToken(event.accessToken);
+        if (event.user !== undefined) {
+          setUser(event.user);
+        }
+      } else if (event.type === 'session_cleared') {
+        clearRenewalTimer();
+        setSessionUnavailable(false);
+        setToken(null);
+        setUser(null);
+      }
+    });
+    return unsubscribe;
+  }, [clearRenewalTimer]);
+
+  // Restore session on page load via the HttpOnly refresh cookie
   useEffect(() => {
     let cancelled = false;
+
     const initAuth = async () => {
-      const initialToken = localStorage.getItem('access_token');
-      if (initialToken) {
-        loggedOutRef.current = false;
-        try {
-          const res = await authApi.getMe();
-          if (!cancelled && res.success && res.data) {
-            setUser(res.data);
-            localStorage.setItem('user_info', JSON.stringify(res.data));
-            if (shouldRenewToken(initialToken)) {
-              await renewTokenSilently();
-            }
-          }
-        } catch (err) {
-          const status = err?.response?.status;
-          if (!cancelled && (status === 401 || status === 403)) {
-            clearSession();
-          }
-        }
+      const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+      const shouldAttemptRestore = hasSessionHint() || !isPublicPath(path);
+
+      if (!shouldAttemptRestore) {
+        if (!cancelled) setLoading(false);
+        return;
       }
+
+      loggedOutRef.current = false;
+      const result = await refreshAccessToken({ maxRetries: 2 });
       if (!cancelled) {
+        if (result.status === 'ok') {
+          setSessionUnavailable(false);
+          setToken(result.accessToken);
+          setUser(result.user);
+        } else if (result.status === 'transient_error') {
+          // Do NOT clear session hint or redirect to /login on network / wake-up failure
+          setSessionUnavailable(true);
+        } else {
+          setSessionUnavailable(false);
+          setToken(null);
+          setUser(null);
+        }
         setLoading(false);
       }
     };
@@ -157,35 +168,36 @@ export const AuthProvider = ({ children }) => {
     return () => {
       cancelled = true;
     };
-  }, [renewTokenSilently, clearSession]);
+  }, []);
 
-  // Schedule continuous internal silent renewal until explicit logout
+  // Schedule continuous proactive silent renewal before the 15-min token expires
   useEffect(() => {
     clearRenewalTimer();
     if (!token || loggedOutRef.current) return;
 
-    const scheduleNext = (jwt) => {
+    const scheduleNext = () => {
       clearRenewalTimer();
-      const delay = getNextCheckDelayMs(jwt);
+      const delay = getNextRefreshDelayMs();
       renewalTimerRef.current = setTimeout(async () => {
         if (loggedOutRef.current) return;
-        const latest = activeTokenRef.current || localStorage.getItem('access_token');
-        if (!latest) return;
-        if (shouldRenewToken(latest)) {
+        if (isTokenExpiringSoon(RENEW_BEFORE_EXPIRY_MS)) {
           await renewTokenSilently();
         }
-        if (!loggedOutRef.current && activeTokenRef.current) {
-          scheduleNext(activeTokenRef.current);
+        if (!loggedOutRef.current && getAccessToken()) {
+          scheduleNext();
         }
       }, delay);
     };
 
-    scheduleNext(token);
+    scheduleNext();
 
     const handleWake = () => {
       if (document.visibilityState === 'hidden' || loggedOutRef.current) return;
-      const latest = activeTokenRef.current || localStorage.getItem('access_token');
-      if (latest && shouldRenewToken(latest)) {
+      if (sessionUnavailable) {
+        retrySession();
+        return;
+      }
+      if (getAccessToken() && isTokenExpiringSoon(RENEW_BEFORE_EXPIRY_MS)) {
         renewTokenSilently();
       }
     };
@@ -198,30 +210,30 @@ export const AuthProvider = ({ children }) => {
       document.removeEventListener('visibilitychange', handleWake);
       window.removeEventListener('online', handleWake);
     };
-  }, [token, clearRenewalTimer, renewTokenSilently]);
+  }, [token, sessionUnavailable, clearRenewalTimer, renewTokenSilently, retrySession]);
 
   const login = async (username_or_email, password) => {
     const res = await authApi.login(username_or_email, password);
     if (res.success && res.data) {
-      const { access_token, user: userData } = res.data;
+      const { access_token, user: userData, expires_in } = res.data;
       loggedOutRef.current = false;
-      localStorage.setItem('access_token', access_token);
-      localStorage.setItem('user_info', JSON.stringify(userData));
-      activeTokenRef.current = access_token;
-      setToken(access_token);
-      setUser(userData);
+      setSessionUnavailable(false);
+      setSessionState({
+        accessToken: access_token,
+        user: userData,
+        expiresIn: expires_in,
+        broadcast: true,
+      });
       return userData;
     }
     throw new Error(res.message || 'Login failed');
   };
 
   const refreshUser = async () => {
-    const current = activeTokenRef.current || localStorage.getItem('access_token');
-    if (current) {
+    if (getAccessToken()) {
       const res = await authApi.getMe();
       if (res.success && res.data) {
-        setUser(res.data);
-        localStorage.setItem('user_info', JSON.stringify(res.data));
+        updateMemoryUser(res.data);
       }
     }
   };
@@ -229,10 +241,12 @@ export const AuthProvider = ({ children }) => {
   const role = user?.role;
   const isAdmin = role === 'ADMIN';
   const isManager = role === 'MANAGER' || role === 'ADMIN';
-  const isSupervisor = role === 'SUPERVISOR' || isManager;
-  const isViewer = role === 'VIEWER';
-  const canMarkAttendance = isSupervisor;
-  const canManage = isManager;
+  const isStrictManager = role === 'MANAGER';
+  const isEmployee = role === 'EMPLOYEE';
+  const linkedEmployeeId = user?.linked_employee_id ?? null;
+  const linkedEmployeeCode = user?.linked_employee_code ?? null;
+  const linkedEmployeeName = user?.linked_employee_name ?? null;
+  const hasLinkedEmployee = linkedEmployeeId !== null;
 
   return (
     <AuthContext.Provider
@@ -240,17 +254,22 @@ export const AuthProvider = ({ children }) => {
         user,
         token,
         loading,
+        sessionUnavailable,
         login,
         logout,
+        clearLocalSession,
+        retrySession,
         refreshUser,
         renewTokenSilently,
         isAuthenticated: !!token && !!user,
         isAdmin,
         isManager,
-        isSupervisor,
-        isViewer,
-        canMarkAttendance,
-        canManage,
+        isStrictManager,
+        isEmployee,
+        linkedEmployeeId,
+        linkedEmployeeCode,
+        linkedEmployeeName,
+        hasLinkedEmployee,
       }}
     >
       {children}

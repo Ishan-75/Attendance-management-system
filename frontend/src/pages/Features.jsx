@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { PublicHeader } from '../components/layout/PublicHeader';
 import { PublicFooter } from '../components/layout/PublicFooter';
+import AnimatedContent from '../components/common/AnimatedContent';
 
 const modules = [
   {
@@ -130,13 +131,21 @@ export const Features = () => {
             </p>
           </header>
 
-          <section aria-label="Application modules" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <AnimatedContent
+            className="grid grid-cols-1 md:grid-cols-2 gap-6"
+            distance={36}
+            direction="vertical"
+            duration={0.65}
+            ease="power3.out"
+            stagger={0.06}
+            threshold={0.05}
+          >
             {modules.map((mod) => {
               const Icon = mod.icon;
               return (
                 <article
                   key={mod.title}
-                  className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+                  className="h-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
                 >
                   <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5" aria-hidden="true" />
@@ -155,7 +164,7 @@ export const Features = () => {
                 </article>
               );
             })}
-          </section>
+          </AnimatedContent>
 
           <section className="mt-14 p-8 rounded-2xl bg-blue-600 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div>

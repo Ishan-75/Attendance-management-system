@@ -8,6 +8,9 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { SkeletonLoader } from '../components/common/SkeletonLoader';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
+import AnimatedContent from '../components/common/AnimatedContent';
+import AnimatedList from '../components/common/AnimatedList';
+import { useTheme } from '../context/ThemeContext';
 import {
   Users,
   UserCheck,
@@ -33,6 +36,7 @@ export const Dashboard = () => {
   const [actionLoading, setActionLoading] = useState(false);
 
   const toast = useToast();
+  const { isDark } = useTheme();
 
   const fetchDashboard = async (targetDate) => {
     setLoading(true);
@@ -160,7 +164,15 @@ export const Dashboard = () => {
       </div>
 
       {/* KPI Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <AnimatedContent
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+        distance={28}
+        direction="vertical"
+        duration={0.55}
+        ease="power3.out"
+        stagger={0.05}
+        threshold={0.05}
+      >
         {statCards.map((card, idx) => {
           const Icon = card.icon;
           const colorStyles = {
@@ -174,7 +186,7 @@ export const Dashboard = () => {
           return (
             <div
               key={idx}
-              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow transition-shadow"
+              className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow transition-shadow"
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
@@ -193,7 +205,7 @@ export const Dashboard = () => {
             </div>
           );
         })}
-      </div>
+      </AnimatedContent>
 
       {/* Charts & Department Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -342,31 +354,36 @@ export const Dashboard = () => {
             </Link>
           }
         >
-          <div className="space-y-3.5">
-            {recent_activities.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-400">
-                No audit activity recorded yet.
-              </div>
-            ) : (
-              recent_activities.map((log) => (
-                <div key={log.id} className="flex items-start gap-3 text-xs">
-                  <div className="w-6 h-6 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                    <Activity className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-slate-800 dark:text-slate-200 font-medium">
-                      {log.description}
-                    </p>
-                    <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
-                      <span>By {log.user_name}</span>
-                      <span>•</span>
-                      <span>{log.timestamp}</span>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          {recent_activities.length === 0 ? (
+            <div className="py-8 text-center text-xs text-slate-400">
+              No audit activity recorded yet.
+            </div>
+          ) : (
+            <AnimatedList
+              items={recent_activities.map((log) => ({
+                id: log.id,
+                title: log.description,
+                description: `By ${log.user_name}`,
+                meta: log.timestamp,
+              }))}
+              animation="pop"
+              theme={isDark ? 'dark' : 'light'}
+              width="100%"
+              maxHeight={320}
+              radius={12}
+              gap={8}
+              stagger={0.04}
+              fadeSize={36}
+              frame={false}
+              showGradients
+              displayScrollbar
+              selectOnHover
+              enableArrowNavigation
+              loop={false}
+              animateOnce
+              initialSelectedIndex={-1}
+            />
+          )}
         </Card>
       </div>
 

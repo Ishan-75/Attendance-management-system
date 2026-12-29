@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!robots\\.txt$|sitemap\\.xml$|favicon\\.svg$|manifest\\.webmanifest$|assets/).*)",
+      "source": "/((?!robots\\.txt$|sitemap\\.xml$|favicon\\.svg$|favicon\\.png$|manifest\\.webmanifest$|assets/).*)",
       "destination": "/index.html"
     }
   ],
@@ -34,6 +34,13 @@
       "source": "/manifest.webmanifest",
       "headers": [
         { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/favicon.png",
+      "headers": [
+        { "key": "Content-Type", "value": "image/png" },
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
     },

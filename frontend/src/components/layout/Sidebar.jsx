@@ -77,11 +77,11 @@ export const Sidebar = ({ isOpen, onClose }) => {
         {/* Brand Header */}
         <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-100 dark:border-slate-800">
           <img
-            src="/favicon.svg"
+            src="/favicon.png"
             alt="ShiftHorizon AMS logo"
             width="36"
             height="36"
-            className="w-9 h-9 rounded-xl shadow-md shadow-blue-500/20 shrink-0"
+            className="w-9 h-9 rounded-xl bg-bao-background p-1 object-contain border border-bao-border/60 shadow-sm shrink-0"
           />
           <div>
             <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">

@@ -9,6 +9,10 @@ export const authApi = {
     const res = await apiClient.get('/auth/me');
     return res.data;
   },
+  refreshToken: async () => {
+    const res = await apiClient.post('/auth/refresh');
+    return res.data;
+  },
   verifyEmail: async (token) => {
     const res = await apiClient.post('/auth/verify-email', { token });
     return res.data;

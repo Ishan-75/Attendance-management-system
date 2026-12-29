@@ -22,16 +22,16 @@ const routes = [
       'ShiftHorizon AMS by ShiftHorizon delivers smart workforce management: employee attendance tracking, daily check-ins, working hours, overtime, leave requests, and attendance reports.',
     canonical: `${SITE_URL}/`,
     body: `
-      <header style="border-bottom:1px solid #e2e8f0;padding:16px 24px;font-family:system-ui,sans-serif;">
+      <header style="border-bottom:1px solid #C3BDB9;padding:16px 24px;font-family:system-ui,sans-serif;background:#FEFEFE;">
         <nav aria-label="Primary navigation" style="max-width:960px;margin:0 auto;display:flex;gap:24px;align-items:center;">
-          <a href="/" style="font-weight:700;color:#0f172a;text-decoration:none;">ShiftHorizon AMS</a>
-          <a href="/features" style="color:#475569;text-decoration:none;">Features</a>
-          <a href="/about" style="color:#475569;text-decoration:none;">About</a>
-          <a href="/login" style="margin-left:auto;color:#2563eb;font-weight:600;text-decoration:none;">Sign In</a>
+          <a href="/" style="font-weight:700;color:#20201F;text-decoration:none;">ShiftHorizon AMS</a>
+          <a href="/features" style="color:#5D5B5A;text-decoration:none;">Features</a>
+          <a href="/about" style="color:#5D5B5A;text-decoration:none;">About</a>
+          <a href="/login" style="margin-left:auto;color:#DA7A47;font-weight:600;text-decoration:none;">Sign In</a>
         </nav>
       </header>
-      <main style="max-width:960px;margin:48px auto;padding:0 24px;font-family:system-ui,sans-serif;color:#0f172a;">
-        <p style="font-size:14px;font-weight:600;color:#2563eb;margin-bottom:8px;">ShiftHorizon &middot; Smart Workforce Management</p>
+      <main style="max-width:960px;margin:48px auto;padding:0 24px;font-family:system-ui,sans-serif;color:#20201F;">
+        <p style="font-size:14px;font-weight:600;color:#DA7A47;margin-bottom:8px;">ShiftHorizon &middot; Smart Workforce Management</p>
         <h1>ShiftHorizon AMS — Smart Workforce Management</h1>
         <p style="font-size:18px;color:#475569;line-height:1.6;">
           Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon AMS — built for administrators and managers.

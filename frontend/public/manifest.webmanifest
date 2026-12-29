@@ -1,16 +1,16 @@
 {
-  "name": "ShiftHorizon AMS — Smart Workforce Management",
+  "name": "ShiftHorizon AMS",
   "short_name": "ShiftHorizon AMS",
   "description": "Smart Workforce Management: track employee attendance, daily check-ins, working hours, overtime, leave requests, and attendance reports.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "background_color": "#FEFEFE",
+  "theme_color": "#DA7A47",
   "icons": [
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/favicon.png",
+      "sizes": "40x40",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

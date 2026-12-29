@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { ThemeProvider } from './context/ThemeContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { SyncProvider } from './context/SyncContext';
 
@@ -10,6 +10,7 @@ import { SyncProvider } from './context/SyncContext';
 import { MainLayout } from './components/layout/MainLayout';
 import { ProtectedRoute } from './components/layout/ProtectedRoute';
 import { RouteMetaManager } from './components/common/RouteMetaManager';
+import ClickSpark from './components/common/ClickSpark';
 
 // Public Landing Page (eagerly loaded for fast LCP on /)
 import { Landing } from './pages/Landing';
@@ -58,13 +59,30 @@ const HomeRoute = () => {
   return <Landing />;
 };
 
+const SparkShell = ({ children }) => {
+  const { isDark } = useTheme();
+  return (
+    <ClickSpark
+      sparkColor={isDark ? '#EDE7D4' : '#DA7A47'}
+      shape="line"
+      sparkCount={8}
+      sparkSize={14}
+      sparkRadius={30}
+      duration={500}
+    >
+      {children}
+    </ClickSpark>
+  );
+};
+
 export const App = () => {
   return (
     <ThemeProvider>
       <ToastProvider>
         <AuthProvider>
           <SyncProvider>
-            <BrowserRouter>
+            <SparkShell>
+              <BrowserRouter>
               <RouteMetaManager />
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
@@ -165,6 +183,7 @@ export const App = () => {
                 </Routes>
               </Suspense>
             </BrowserRouter>
+            </SparkShell>
           </SyncProvider>
         </AuthProvider>
       </ToastProvider>

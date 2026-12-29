@@ -17,11 +17,11 @@ export const PublicHeader = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-3">
           <img
-            src="/favicon.svg"
+            src="/favicon.png"
             alt="ShiftHorizon AMS logo"
             width="36"
             height="36"
-            className="w-9 h-9 rounded-xl shadow-md shadow-blue-500/20"
+            className="w-9 h-9 rounded-xl bg-bao-background p-1 object-contain border border-bao-border/60 shadow-sm"
           />
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
@@ -51,14 +51,14 @@ export const PublicHeader = () => {
         <div className="flex items-center gap-2 sm:gap-3">
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={(e) => toggleTheme(e)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors active:scale-90"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 rotate-0" aria-hidden="true" />
             ) : (
-              <Moon className="w-4 h-4" aria-hidden="true" />
+              <Moon className="w-4 h-4 transition-transform duration-300 rotate-0" aria-hidden="true" />
             )}
           </button>
           <Link

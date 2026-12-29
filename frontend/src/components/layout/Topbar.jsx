@@ -71,12 +71,12 @@ export const Topbar = ({ onOpenSidebar }) => {
 
         {/* Dark/Light mode toggle */}
         <button
-          onClick={toggleTheme}
+          onClick={(e) => toggleTheme(e)}
           title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
           aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-          className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
+          className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors active:scale-90"
         >
-          {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+          {isDark ? <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300" /> : <Moon className="w-4 h-4 text-slate-600 transition-transform duration-300" />}
         </button>
 
         {/* User Pill */}

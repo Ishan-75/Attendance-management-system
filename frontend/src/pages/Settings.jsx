@@ -227,6 +227,16 @@ export const Settings = () => {
             />
 
             <Input
+              label="Break Duration (Minutes)"
+              type="number"
+              min="0"
+              required
+              value={settings['break_duration_minutes'] || '60'}
+              onChange={(e) => handleChange('break_duration_minutes', e.target.value)}
+              helperText="Deducted when worked duration exceeds half-day hours"
+            />
+
+            <Input
               label="Half Day Threshold (Hours)"
               type="number"
               step="0.5"

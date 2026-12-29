@@ -28,7 +28,7 @@ export const Holidays = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const { isAdmin } = useAuth();
+  const { isManager } = useAuth();
   const toast = useToast();
 
   const fetchHolidays = async () => {
@@ -116,9 +116,11 @@ export const Holidays = () => {
           </p>
         </div>
 
-        <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
-          Add Holiday
-        </Button>
+        {isManager && (
+          <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
+            Add Holiday
+          </Button>
+        )}
       </div>
 
       <Card bodyClassName="p-0">
@@ -156,20 +158,24 @@ export const Holidays = () => {
                     </Badge>
                   </td>
                   <td className="py-3.5 px-4 pr-6 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(hol)}>
-                        Edit
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
-                        icon={Trash2}
-                        onClick={() => setDeleteTarget(hol)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
+                    {isManager ? (
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(hol)}>
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
+                          icon={Trash2}
+                          onClick={() => setDeleteTarget(hol)}
+                        >
+                          Delete
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-400">Read-only</span>
+                    )}
                   </td>
                 </tr>
               );

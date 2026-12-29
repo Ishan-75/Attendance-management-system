@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { leaveApi } from '../api/leaveApi';
 import { employeeApi } from '../api/employeeApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -61,6 +62,7 @@ export const Leaves = () => {
   const [decisionLoading, setDecisionLoading] = useState(false);
 
   const toast = useToast();
+  const { isManager, isSupervisor } = useAuth();
 
   useEffect(() => {
     const fetchEmployeesList = async () => {
@@ -182,14 +184,16 @@ export const Leaves = () => {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={() => setApplyModalOpen(true)}
-          icon={Plus}
-        >
-          Apply Leave
-        </Button>
+        {isSupervisor && (
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => setApplyModalOpen(true)}
+            icon={Plus}
+          >
+            Apply Leave
+          </Button>
+        )}
       </div>
 
       {/* Tabs */}
@@ -284,30 +288,34 @@ export const Leaves = () => {
 
                   <td className="py-3.5 px-4 pr-6 text-right">
                     {leave.status === 'PENDING' ? (
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="success"
-                          size="sm"
-                          onClick={() => {
-                            setDecisionTarget(leave);
-                            setDecisionType('approve');
-                            setDecisionReason('');
-                          }}
-                        >
-                          Approve
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setDecisionTarget(leave);
-                            setDecisionType('reject');
-                            setDecisionReason('');
-                          }}
-                        >
-                          Reject
-                        </Button>
-                      </div>
+                      isManager ? (
+                        <div className="flex items-center justify-end gap-1.5">
+                          <Button
+                            variant="success"
+                            size="sm"
+                            onClick={() => {
+                              setDecisionTarget(leave);
+                              setDecisionType('approve');
+                              setDecisionReason('');
+                            }}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setDecisionTarget(leave);
+                              setDecisionType('reject');
+                              setDecisionReason('');
+                            }}
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Awaiting manager</span>
+                      )
                     ) : (
                       <span className="text-xs text-slate-400">
                         {leave.status === 'APPROVED' ? `Approved by ${leave.approver_name || 'Manager'}` : (leave.rejection_reason || 'Rejected')}

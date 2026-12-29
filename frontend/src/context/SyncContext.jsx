@@ -24,7 +24,7 @@ export const SyncProvider = ({ children }) => {
 
   const deviceId = getDeviceId();
   const toast = useToast();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, isManager, user } = useAuth();
 
   // Refresh count of pending offline operations
   const refreshPendingCount = useCallback(async () => {
@@ -38,7 +38,7 @@ export const SyncProvider = ({ children }) => {
 
   // Check pending conflicts
   const refreshConflictsCount = useCallback(async () => {
-    if (!isAuthenticated || !navigator.onLine) return;
+    if (!isAuthenticated || !isManager || !navigator.onLine) return;
     try {
       const res = await syncApi.getConflicts();
       if (res.success && Array.isArray(res.data)) {
@@ -51,7 +51,7 @@ export const SyncProvider = ({ children }) => {
 
   // Main synchronization engine
   const syncNow = useCallback(async (silent = false) => {
-    if (!navigator.onLine || !isAuthenticated) return;
+    if (!navigator.onLine || !isAuthenticated || !isManager) return;
     setIsSyncing(true);
 
     try {
@@ -141,8 +141,8 @@ export const SyncProvider = ({ children }) => {
 
     refreshPendingCount();
 
-    // Auto-sync on initial login
-    if (navigator.onLine && isAuthenticated) {
+    // Auto-sync on initial login (managers/admins only)
+    if (navigator.onLine && isAuthenticated && isManager) {
       syncNow(true);
     }
 
@@ -150,7 +150,7 @@ export const SyncProvider = ({ children }) => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isManager]);
 
   return (
     <SyncContext.Provider

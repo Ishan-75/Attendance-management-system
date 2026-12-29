@@ -10,6 +10,7 @@ import { SkeletonLoader } from '../components/common/SkeletonLoader';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import AnimatedContent from '../components/common/AnimatedContent';
 import AnimatedList from '../components/common/AnimatedList';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   Users,
@@ -37,6 +38,7 @@ export const Dashboard = () => {
 
   const toast = useToast();
   const { isDark } = useTheme();
+  const { isAdmin, isManager } = useAuth();
 
   const fetchDashboard = async (targetDate) => {
     setLoading(true);
@@ -313,28 +315,30 @@ export const Dashboard = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      variant="success"
-                      size="sm"
-                      onClick={() => {
-                        setActionLeave(leave);
-                        setActionType('approve');
-                      }}
-                    >
-                      Approve
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setActionLeave(leave);
-                        setActionType('reject');
-                      }}
-                    >
-                      Reject
-                    </Button>
-                  </div>
+                  {isManager && (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Button
+                        variant="success"
+                        size="sm"
+                        onClick={() => {
+                          setActionLeave(leave);
+                          setActionType('approve');
+                        }}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setActionLeave(leave);
+                          setActionType('reject');
+                        }}
+                      >
+                        Reject
+                      </Button>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -346,12 +350,14 @@ export const Dashboard = () => {
           title="System Audit Feed"
           subtitle="Recent operational and workforce logs"
           action={
-            <Link
-              to="/audit-logs"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1"
-            >
-              Audit Trail <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
+            isAdmin ? (
+              <Link
+                to="/audit-logs"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1"
+              >
+                Audit Trail <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            ) : null
           }
         >
           {recent_activities.length === 0 ? (

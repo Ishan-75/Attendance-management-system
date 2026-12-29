@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { attendanceApi } from '../api/attendanceApi';
 import { departmentApi } from '../api/departmentApi';
 import { reportApi } from '../api/reportApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -54,6 +55,7 @@ export const Attendance = () => {
   const [correctionLoading, setCorrectionLoading] = useState(false);
 
   const toast = useToast();
+  const { isManager, canMarkAttendance } = useAuth();
 
   // Load departments
   useEffect(() => {
@@ -239,23 +241,27 @@ export const Attendance = () => {
           >
             Export Sheet (.xlsx)
           </Button>
-          <Button
-            variant="outline"
-            size="md"
-            onClick={fetchSheet}
-            icon={RotateCcw}
-          >
-            Reset
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            loading={saving}
-            onClick={handleSaveAll}
-            icon={Save}
-          >
-            Save All Changes
-          </Button>
+          {canMarkAttendance && (
+            <>
+              <Button
+                variant="outline"
+                size="md"
+                onClick={fetchSheet}
+                icon={RotateCcw}
+              >
+                Reset
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                loading={saving}
+                onClick={handleSaveAll}
+                icon={Save}
+              >
+                Save All Changes
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -304,30 +310,32 @@ export const Attendance = () => {
           </div>
 
           {/* Quick Bulk Action Buttons */}
-          <div className="flex items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800">
-            <span className="text-xs font-semibold text-slate-400 mr-1">Quick:</span>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleSetAllStatus('PRESENT')}
-            >
-              All Present
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleSetAllStatus('ABSENT')}
-            >
-              All Absent
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handleSetAllStatus('WEEK_OFF')}
-            >
-              All Off
-            </Button>
-          </div>
+          {canMarkAttendance && (
+            <div className="flex items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100 dark:border-slate-800">
+              <span className="text-xs font-semibold text-slate-400 mr-1">Quick:</span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleSetAllStatus('PRESENT')}
+              >
+                All Present
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleSetAllStatus('ABSENT')}
+              >
+                All Absent
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => handleSetAllStatus('WEEK_OFF')}
+              >
+                All Off
+              </Button>
+            </div>
+          )}
         </div>
       </Card>
 
@@ -445,15 +453,19 @@ export const Attendance = () => {
                     {/* Action Buttons */}
                     <td className="py-3.5 px-4 pr-6 text-right">
                       {item.attendance_id ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleOpenCorrection(item)}
-                          className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400"
-                        >
-                          <Edit3 className="w-3.5 h-3.5 mr-1" />
-                          Correct
-                        </Button>
+                        isManager ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleOpenCorrection(item)}
+                            className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400"
+                          >
+                            <Edit3 className="w-3.5 h-3.5 mr-1" />
+                            Correct
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Saved</span>
+                        )
                       ) : (
                         <span className="text-[11px] text-slate-400">Unsaved</span>
                       )}

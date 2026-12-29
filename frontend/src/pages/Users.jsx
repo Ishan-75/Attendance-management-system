@@ -223,7 +223,9 @@ export const UsersPage = () => {
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               options={[
-                { value: 'MANAGER', label: 'Manager (Attendance & Leaves)' },
+                { value: 'MANAGER', label: 'Manager (Full Workforce & Leave Approval)' },
+                { value: 'SUPERVISOR', label: 'Supervisor (Mark Attendance & Apply Leave)' },
+                { value: 'VIEWER', label: 'Viewer (Read-Only Reports & Directory)' },
                 { value: 'ADMIN', label: 'Administrator (Full Access)' },
               ]}
             />

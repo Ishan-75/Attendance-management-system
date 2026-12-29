@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { departmentApi } from '../api/departmentApi';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -25,6 +26,7 @@ export const Departments = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const toast = useToast();
+  const { isManager } = useAuth();
 
   const fetchDepartments = async () => {
     setLoading(true);
@@ -106,9 +108,11 @@ export const Departments = () => {
           </p>
         </div>
 
-        <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
-          New Department
-        </Button>
+        {isManager && (
+          <Button variant="primary" size="md" onClick={handleOpenCreate} icon={Plus}>
+            New Department
+          </Button>
+        )}
       </div>
 
       <Card bodyClassName="p-0">
@@ -144,20 +148,24 @@ export const Departments = () => {
                   </Badge>
                 </td>
                 <td className="py-3.5 px-4 pr-6 text-right">
-                  <div className="flex items-center justify-end gap-1.5">
-                    <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(dept)}>
-                      Edit
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
-                      icon={Trash2}
-                      onClick={() => setDeleteTarget(dept)}
-                    >
-                      Delete
-                    </Button>
-                  </div>
+                  {isManager ? (
+                    <div className="flex items-center justify-end gap-1.5">
+                      <Button variant="ghost" size="sm" icon={Edit2} onClick={() => handleOpenEdit(dept)}>
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950"
+                        icon={Trash2}
+                        onClick={() => setDeleteTarget(dept)}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-xs text-slate-400">Read-only</span>
+                  )}
                 </td>
               </tr>
             ))}

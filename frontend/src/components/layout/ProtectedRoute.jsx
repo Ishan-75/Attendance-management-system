@@ -3,8 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Loader2 } from 'lucide-react';
 
-export const ProtectedRoute = ({ children, requireAdmin = false }) => {
-  const { isAuthenticated, loading, isAdmin } = useAuth();
+export const ProtectedRoute = ({ children, requireAdmin = false, requireManager = false }) => {
+  const { isAuthenticated, loading, isAdmin, isManager } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -23,6 +23,10 @@ export const ProtectedRoute = ({ children, requireAdmin = false }) => {
   }
 
   if (requireAdmin && !isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  if (requireManager && !isManager) {
     return <Navigate to="/dashboard" replace />;
   }
 

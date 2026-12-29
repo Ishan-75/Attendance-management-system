@@ -6,9 +6,17 @@ import { useTheme } from '../../context/ThemeContext';
 import { useSync } from '../../context/SyncContext';
 
 export const Topbar = ({ onOpenSidebar }) => {
-  const { user, logout, isAdmin } = useAuth();
-  const { theme, toggleTheme, isDark } = useTheme();
+  const { user, isAdmin, isManager, isViewer } = useAuth();
+  const { toggleTheme, isDark } = useTheme();
   const { isOnline, isSyncing, pendingCount, conflictsCount, syncNow } = useSync();
+
+  const roleBadgeLabel = isAdmin
+    ? 'Admin Console'
+    : isManager
+    ? 'Manager Portal'
+    : isViewer
+    ? 'Read-Only Viewer'
+    : 'Supervisor Workspace';
 
   return (
     <header className="h-16 sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between px-4 sm:px-6 lg:px-8 transition-colors">
@@ -25,7 +33,7 @@ export const Topbar = ({ onOpenSidebar }) => {
 
         <div className="hidden sm:flex items-center gap-2">
           <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
-            {isAdmin ? 'Admin Console' : 'Manager Portal'}
+            {roleBadgeLabel}
           </span>
         </div>
       </div>
@@ -46,19 +54,21 @@ export const Topbar = ({ onOpenSidebar }) => {
             </div>
           )}
 
-          {/* Pending Changes / Sync Now Button */}
-          <button
-            onClick={() => syncNow(false)}
-            disabled={isSyncing || !isOnline}
-            title="Synchronize local changes with central MySQL database"
-            className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
-          </button>
+          {/* Pending Changes / Sync Now Button (Managers & Admins only) */}
+          {isManager && (
+            <button
+              onClick={() => syncNow(false)}
+              disabled={isSyncing || !isOnline}
+              title="Synchronize local changes with central database"
+              className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+            </button>
+          )}
 
           {/* Conflict Alert Link if any */}
-          {conflictsCount > 0 && (
+          {isManager && conflictsCount > 0 && (
             <Link
               to="/sync-conflicts"
               className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-300 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-700 animate-bounce"

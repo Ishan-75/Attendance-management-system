@@ -47,7 +47,7 @@ const EMPLOYMENT_TYPES = [
 ];
 
 export const Employees = () => {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isManager } = useAuth();
   const [employees, setEmployees] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -252,14 +252,16 @@ export const Employees = () => {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          onClick={handleOpenCreate}
-          icon={UserPlus}
-        >
-          Add Employee
-        </Button>
+        {isManager && (
+          <Button
+            variant="primary"
+            size="md"
+            onClick={handleOpenCreate}
+            icon={UserPlus}
+          >
+            Add Employee
+          </Button>
+        )}
       </div>
 
       {/* Filter Bar */}
@@ -375,18 +377,24 @@ export const Employees = () => {
                   </td>
 
                   <td className="py-3.5 px-4">
-                    <button
-                      onClick={() => {
-                        setStatusTarget(emp);
-                        setNewStatus(emp.status);
-                        setStatusReason('');
-                      }}
-                      className="cursor-pointer hover:opacity-80 transition-opacity"
-                    >
+                    {isManager ? (
+                      <button
+                        onClick={() => {
+                          setStatusTarget(emp);
+                          setNewStatus(emp.status);
+                          setStatusReason('');
+                        }}
+                        className="cursor-pointer hover:opacity-80 transition-opacity"
+                      >
+                        <Badge variant={emp.status} size="sm" dot>
+                          {emp.status}
+                        </Badge>
+                      </button>
+                    ) : (
                       <Badge variant={emp.status} size="sm" dot>
                         {emp.status}
                       </Badge>
-                    </button>
+                    )}
                   </td>
 
                   <td className="py-3.5 px-4 pr-6 text-right">
@@ -396,14 +404,16 @@ export const Employees = () => {
                           Profile
                         </Button>
                       </Link>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon={Edit2}
-                        onClick={() => handleOpenEdit(emp)}
-                      >
-                        Edit
-                      </Button>
+                      {isManager && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={Edit2}
+                          onClick={() => handleOpenEdit(emp)}
+                        >
+                          Edit
+                        </Button>
+                      )}
                       {isAdmin && (
                         <Button
                           variant="ghost"

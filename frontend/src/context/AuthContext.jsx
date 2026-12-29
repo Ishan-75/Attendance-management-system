@@ -226,8 +226,13 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const isAdmin = user?.role === 'ADMIN';
-  const isManager = user?.role === 'MANAGER' || user?.role === 'ADMIN';
+  const role = user?.role;
+  const isAdmin = role === 'ADMIN';
+  const isManager = role === 'MANAGER' || role === 'ADMIN';
+  const isSupervisor = role === 'SUPERVISOR' || isManager;
+  const isViewer = role === 'VIEWER';
+  const canMarkAttendance = isSupervisor;
+  const canManage = isManager;
 
   return (
     <AuthContext.Provider
@@ -242,6 +247,10 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!token && !!user,
         isAdmin,
         isManager,
+        isSupervisor,
+        isViewer,
+        canMarkAttendance,
+        canManage,
       }}
     >
       {children}

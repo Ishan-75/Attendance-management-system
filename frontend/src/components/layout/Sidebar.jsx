@@ -21,8 +21,17 @@ import {
 import { useAuth } from '../../context/AuthContext';
 
 export const Sidebar = ({ isOpen, onClose }) => {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, isManager, logout } = useAuth();
   const location = useLocation();
+
+  const analyticsItems = [
+    { name: 'Reports & Export', path: '/reports', icon: FileSpreadsheet },
+    { name: 'Departments', path: '/departments', icon: Building2 },
+    { name: 'Company Holidays', path: '/holidays', icon: SunMedium },
+  ];
+  if (isManager) {
+    analyticsItems.push({ name: 'Sync Conflicts', path: '/sync-conflicts', icon: AlertTriangle });
+  }
 
   const navSections = [
     {
@@ -36,12 +45,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
     },
     {
       title: 'Analytics & Management',
-      items: [
-        { name: 'Reports & Export', path: '/reports', icon: FileSpreadsheet },
-        { name: 'Departments', path: '/departments', icon: Building2 },
-        { name: 'Company Holidays', path: '/holidays', icon: SunMedium },
-        { name: 'Sync Conflicts', path: '/sync-conflicts', icon: AlertTriangle },
-      ],
+      items: analyticsItems,
     },
   ];
 

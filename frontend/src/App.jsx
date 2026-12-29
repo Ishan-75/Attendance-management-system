@@ -117,7 +117,14 @@ export const App = () => {
                     <Route path="/departments" element={<Departments />} />
                     <Route path="/holidays" element={<Holidays />} />
                     <Route path="/reports" element={<Reports />} />
-                    <Route path="/sync-conflicts" element={<SyncConflicts />} />
+                    <Route
+                      path="/sync-conflicts"
+                      element={
+                        <ProtectedRoute requireManager>
+                          <SyncConflicts />
+                        </ProtectedRoute>
+                      }
+                    />
 
                     {/* Administration Routes (Admin Only) */}
                     <Route

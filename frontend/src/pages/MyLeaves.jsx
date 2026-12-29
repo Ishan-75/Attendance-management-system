@@ -32,6 +32,7 @@ export const MyLeaves = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const [applyModalOpen, setApplyModalOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -60,6 +61,7 @@ export const MyLeaves = () => {
 
   const fetchMyLeaves = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await meApi.getLeaves({
         page,
@@ -73,7 +75,12 @@ export const MyLeaves = () => {
         setTotalPages(res.data.total_pages || 1);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load your leave history');
+      const msg =
+        err.response?.status === 404
+          ? 'Self-service leave API is not yet available on the server. Please deploy the latest backend update.'
+          : err.response?.data?.message || err.response?.data?.detail || 'Failed to load your leave history';
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -148,6 +155,29 @@ export const MyLeaves = () => {
     { label: 'Approved', value: 'APPROVED' },
     { label: 'Rejected', value: 'REJECTED' },
   ];
+
+  if (!loading && loadError) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            My Leaves
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Submit leave requests and track approval status
+          </p>
+        </div>
+        <Card>
+          <div className="py-10 text-center space-y-3">
+            <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={() => { fetchMyProfile(); fetchMyLeaves(); }}>
+              Retry
+            </Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (!loading && !linked) {
     return (

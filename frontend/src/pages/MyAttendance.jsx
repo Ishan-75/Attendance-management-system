@@ -51,12 +51,14 @@ export const MyAttendance = () => {
   const [linked, setLinked] = useState(true);
   const [calendarData, setCalendarData] = useState(null);
   const [records, setRecords] = useState([]);
+  const [loadError, setLoadError] = useState('');
 
   const { isAdmin } = useAuth();
   const toast = useToast();
 
   const fetchMyAttendance = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [calRes, recRes] = await Promise.all([
         meApi.getCalendar(year, month),
@@ -71,7 +73,12 @@ export const MyAttendance = () => {
         setRecords(recRes.data.records || []);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.response?.data?.detail || 'Failed to load your attendance');
+      const msg =
+        err.response?.status === 404
+          ? 'Self-service attendance API is not yet available on the server. Please deploy the latest backend update.'
+          : err.response?.data?.message || err.response?.data?.detail || 'Failed to load your attendance';
+      setLoadError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -110,6 +117,29 @@ export const MyAttendance = () => {
         <div className="h-8 bg-slate-200 dark:bg-slate-800 rounded-lg w-52 animate-pulse" />
         <SkeletonLoader rows={4} type="card" />
         <SkeletonLoader rows={6} type="table" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            My Attendance
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Personal read-only attendance calendar, percentage, and daily records
+          </p>
+        </div>
+        <Card>
+          <div className="py-10 text-center space-y-3">
+            <p className="text-sm font-medium text-rose-700 dark:text-rose-300">{loadError}</p>
+            <Button variant="outline" size="sm" onClick={fetchMyAttendance}>
+              Retry
+            </Button>
+          </div>
+        </Card>
       </div>
     );
   }

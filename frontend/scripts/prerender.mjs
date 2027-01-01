@@ -10,16 +10,16 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
-const SITE_URL = 'https://attendance-management-system-psi-nine.vercel.app';
+const SITE_URL = 'https://shifthorizon.vercel.app';
 const SITE_NAME = 'ShiftHorizon AMS';
 
 const routes = [
   {
     routePath: '/',
     outFile: 'index.html',
-    title: 'ShiftHorizon AMS — Smart Workforce Management',
+    title: 'ShiftHorizon AMS — Employee Attendance Management System',
     description:
-      'ShiftHorizon AMS by ShiftHorizon delivers smart workforce management: employee attendance tracking, daily check-ins, working hours, overtime, leave requests, and attendance reports.',
+      'ShiftHorizon AMS is an employee attendance software and attendance management system for tracking daily check-ins, working hours, overtime, leave requests, and reports.',
     canonical: `${SITE_URL}/`,
     body: `
       <header style="border-bottom:1px solid #C3BDB9;padding:16px 24px;font-family:system-ui,sans-serif;background:#FEFEFE;">
@@ -36,17 +36,34 @@ const routes = [
         <p style="font-size:18px;color:#475569;line-height:1.6;">
           Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon AMS — built for administrators and managers.
         </p>
-        <h2>Core Modules</h2>
+        <p>
+          <a href="/login">Open ShiftHorizon AMS</a> &middot;
+          <a href="/features">View All Features</a>
+        </p>
+        <h2>Built for Daily Workforce Management</h2>
+        <p>Organize employees, track attendance accurately, approve leave requests, and export structured reports without spreadsheets scattered across teams.</p>
         <ul>
-          <li><strong>Daily &amp; Bulk Attendance Tracking:</strong> Record presence, absences, half-days, work-from-home, holidays, and weekly offs with duplicate-date prevention.</li>
-          <li><strong>Working Hours, Overtime &amp; Late Tracking:</strong> Calculate total hours worked, overtime hours, and late arrivals from configured shift rules.</li>
-          <li><strong>Leave Management &amp; Calendar Sync:</strong> Review and approve leave requests with automatic attendance sheet synchronization.</li>
-          <li><strong>Department Reports &amp; Analytics:</strong> Export statements in Excel (.xlsx), CSV, JSON, or printable HTML formats.</li>
-          <li><strong>Employee &amp; Department Directory:</strong> Maintain sequential employee codes, departments, lifecycle statuses, and monthly calendars.</li>
-          <li><strong>Offline Queue &amp; Conflict Resolution:</strong> Queue updates offline and resolve sync conflicts explicitly.</li>
+          <li><strong>Daily &amp; Bulk Attendance Tracking:</strong> Mark employee presence, absences, half-days, work-from-home, holidays, and weekly offs individually or in bulk with duplicate-date prevention.</li>
+          <li><strong>Working Hours, Overtime &amp; Late Tracking:</strong> Calculate total hours worked, overtime hours, late arrival minutes, and early departures automatically from configured shift rules and grace periods.</li>
+          <li><strong>Leave Management &amp; Calendar Sync:</strong> Submit, review, approve, or reject casual, sick, emergency, annual, and other leave requests with automatic attendance sheet synchronization.</li>
+          <li><strong>Department Reports &amp; Analytics:</strong> Filter attendance statements by date range, department, employee, or status and export in Excel, CSV, JSON, or printable HTML formats.</li>
+          <li><strong>Employee &amp; Department Directory:</strong> Maintain a centralized workforce directory with sequential employee codes, departments, lifecycle statuses, and monthly attendance calendars.</li>
+          <li><strong>Offline Queue &amp; Conflict Resolution:</strong> Queue attendance changes while offline and synchronize when connectivity returns, with explicit conflict resolution instead of silent overwrites.</li>
+        </ul>
+        <h2>How ShiftHorizon AMS Works</h2>
+        <ol>
+          <li><strong>Configure Shifts &amp; Departments:</strong> Set up departments, employees, shift start and end times, break durations, grace periods, weekly offs, and company holidays.</li>
+          <li><strong>Track Daily Attendance &amp; Leave:</strong> Mark daily check-ins and check-outs, apply audited corrections when needed, and approve leave requests synced to employee calendars.</li>
+          <li><strong>Analyze &amp; Export Reports:</strong> Review live dashboard metrics and export department-grouped attendance statements in Excel, CSV, JSON, or printable HTML.</li>
+        </ol>
+        <h2>Security &amp; Accountability Built In</h2>
+        <ul>
+          <li><strong>Role-Based Access Control:</strong> Backend-enforced authentication and role checks separate administrator operations from manager workforce workflows.</li>
+          <li><strong>Immutable Audit Logs:</strong> Sign-ins, attendance corrections, leave decisions, and configuration changes are recorded with timestamps, IP addresses, and justifications.</li>
+          <li><strong>Backup &amp; Recovery Tools:</strong> Administrators can generate database snapshots, download backups, and capture safety snapshots prior to restoring.</li>
         </ul>
         <p>
-          <a href="/features">Explore all ShiftHorizon AMS features</a> &middot;
+          <a href="/features">Explore module details</a> &middot;
           <a href="/about">About ShiftHorizon AMS</a> &middot;
           <a href="/login">Sign in to ShiftHorizon AMS</a>
         </p>
@@ -55,9 +72,9 @@ const routes = [
   {
     routePath: '/features',
     outFile: path.join('features', 'index.html'),
-    title: 'Features & Modules | ShiftHorizon AMS',
+    title: 'Features & Modules | ShiftHorizon Attendance Management System',
     description:
-      'Explore ShiftHorizon AMS modules for daily attendance tracking, working hours and overtime calculations, leave sync, reports, audit logs, and backups.',
+      'Explore ShiftHorizon employee attendance software features: daily attendance tracking, working hours, overtime calculations, leave sync, reports, audit logs, and backups.',
     canonical: `${SITE_URL}/features`,
     body: `
       <header style="border-bottom:1px solid #e2e8f0;padding:16px 24px;font-family:system-ui,sans-serif;">
@@ -74,29 +91,73 @@ const routes = [
         </nav>
         <h1>ShiftHorizon AMS Features &amp; Modules</h1>
         <p style="font-size:18px;color:#475569;line-height:1.6;">
-          Detailed overview of the attendance, leave, workforce directory, reporting, offline sync, security, and backup capabilities available in ShiftHorizon AMS.
+          Every module in ShiftHorizon AMS focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
         </p>
         <h2>Attendance Management Engine</h2>
-        <p>Single and bulk daily marking for PRESENT, ABSENT, LEAVE, HALF_DAY, WEEK_OFF, HOLIDAY, and WORK_FROM_HOME statuses with audited corrections.</p>
+        <p>Single and bulk daily marking with database-level duplicate-date protection.</p>
+        <ul>
+          <li>Tracks PRESENT, ABSENT, LEAVE, HALF_DAY, WEEK_OFF, HOLIDAY, and WORK_FROM_HOME statuses.</li>
+          <li>Automatically computes total hours, overtime hours, late minutes, and early departures.</li>
+          <li>Supports audited attendance corrections with mandatory supervisor justification.</li>
+        </ul>
         <h2>Employee &amp; Department Management</h2>
-        <p>Centralized records with sequential employee codes, lifecycle statuses, department assignments, and monthly attendance calendars.</p>
+        <p>Centralized records for active and historical staff organized by department.</p>
+        <ul>
+          <li>Sequential employee codes (for example, EMP-0001) with UUID identifiers for sync safety.</li>
+          <li>Tracks lifecycle statuses including ACTIVE, INACTIVE, RESIGNED, TERMINATED, and ON_NOTICE.</li>
+          <li>Includes per-employee monthly attendance calendar views and department assignments.</li>
+        </ul>
         <h2>Leave Management &amp; Automatic Sync</h2>
-        <p>Casual, sick, emergency, annual, and other leave requests with overlap prevention and automatic attendance synchronization upon approval.</p>
+        <p>End-to-end leave approval workflows synced directly to attendance records.</p>
+        <ul>
+          <li>Supports CASUAL, SICK, EMERGENCY, ANNUAL, and OTHER leave types.</li>
+          <li>Validates date ranges to prevent overlapping leave applications.</li>
+          <li>Approving a leave request automatically updates attendance entries across the approved dates.</li>
+        </ul>
         <h2>Attendance Reports &amp; Analytics</h2>
-        <p>Dashboard summaries and multi-format exports in Excel (.xlsx), CSV, JSON, and printable HTML.</p>
+        <p>Dashboard KPIs and multi-format exports built for operational review.</p>
+        <ul>
+          <li>Filter statements by start/end date, department, employee, and attendance status.</li>
+          <li>Export department-grouped Excel (.xlsx), CSV, JSON, and printable HTML statements.</li>
+          <li>HTML exports escape user data and CSV exports neutralize spreadsheet formula prefixes.</li>
+        </ul>
+        <h2>Shift Rules &amp; Holiday Calendars</h2>
+        <p>Configurable organization policies without modifying application code.</p>
+        <ul>
+          <li>Configure shift start/end times, break duration, full-day and half-day hour thresholds.</li>
+          <li>Define overtime thresholds, grace periods, and standard weekly off days.</li>
+          <li>Manage company holidays reflected automatically in attendance reporting.</li>
+        </ul>
+        <h2>Offline Queue &amp; Conflict Review</h2>
+        <p>Designed for intermittent connectivity with explicit conflict handling.</p>
+        <ul>
+          <li>Queues offline client operations locally using IndexedDB.</li>
+          <li>Tracks registered client devices and sync operation idempotency.</li>
+          <li>Surfaces sync conflicts for explicit manual review rather than silent overwrites.</li>
+        </ul>
         <h2>Security, Auth &amp; Audit Trail</h2>
-        <p>Argon2id password hashing, JWT authentication, rate limiting, role-based access control, and append-only audit logs.</p>
+        <p>Defense-in-depth protections enforced on the backend API.</p>
+        <ul>
+          <li>Argon2id password hashing, JWT authentication, account lockout, and auth rate limiting.</li>
+          <li>Role-based access separation between administrators and managers.</li>
+          <li>Append-only audit trail recording logins, updates, corrections, and system changes.</li>
+        </ul>
         <h2>Database Backups &amp; Recovery</h2>
-        <p>Downloadable database snapshots with automatic safety snapshots taken prior to restoration.</p>
-        <p><a href="/login">Sign in to ShiftHorizon AMS</a></p>
+        <p>Built-in administrative snapshot and recovery workflows.</p>
+        <ul>
+          <li>Create downloadable database backups directly from the admin console.</li>
+          <li>Automatically captures a safety snapshot before restoring a previous backup.</li>
+          <li>Compatible with PostgreSQL, MySQL, and SQLite deployments via SQLAlchemy.</li>
+        </ul>
+        <p><a href="/login">Sign In to ShiftHorizon AMS</a></p>
       </main>`,
   },
   {
     routePath: '/about',
     outFile: path.join('about', 'index.html'),
-    title: 'About ShiftHorizon AMS | ShiftHorizon',
+    title: 'About ShiftHorizon — Attendance Management System',
     description:
-      'Learn about ShiftHorizon AMS, the smart workforce management platform by ShiftHorizon, its architecture, and how employee data stays protected.',
+      'Learn about ShiftHorizon AMS, our employee attendance software and attendance management system built for secure, auditable workforce tracking.',
     canonical: `${SITE_URL}/about`,
     body: `
       <header style="border-bottom:1px solid #e2e8f0;padding:16px 24px;font-family:system-ui,sans-serif;">
@@ -116,10 +177,10 @@ const routes = [
           ShiftHorizon AMS by ShiftHorizon is a smart workforce management and employee attendance web application designed to replace manual tracking sheets with a structured, auditable, and role-protected system.
         </p>
         <h2>Application Architecture</h2>
-        <p>Built with React, Vite, and Tailwind CSS on the frontend and Python FastAPI with SQLAlchemy on the backend.</p>
+        <p>ShiftHorizon AMS combines a responsive React, Vite, and Tailwind CSS frontend with a Python FastAPI backend and SQLAlchemy relational database layer. This separation keeps business rules, calculations, authentication, and data validation strictly on the server while delivering a fast interface for managers and administrators.</p>
         <h2>Privacy &amp; Access Separation</h2>
-        <p>Only public product pages are indexable. Employee profiles, attendance sheets, leave records, audit logs, backups, and reports require backend authentication and send noindex directives.</p>
-        <p><a href="/features">Explore Features</a> &middot; <a href="/login">Sign in to ShiftHorizon AMS</a></p>
+        <p>Only public product information pages are exposed to search engines. Employee profiles, attendance sheets, leave applications, audit logs, backups, and exported reports are strictly private, require authenticated backend access, and carry noindex directives.</p>
+        <p><a href="/features">Explore Features</a> &middot; <a href="/login">Sign In to ShiftHorizon AMS</a></p>
       </main>`,
   },
 ];
@@ -153,6 +214,10 @@ for (const route of routes) {
   html = html.replace(
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/s,
     `<meta property="og:url" content="${route.canonical}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:url"\s+content="[^"]*"\s*\/>/s,
+    `<meta name="twitter:url" content="${route.canonical}" />`
   );
   html = html.replace(
     /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/s,

@@ -21,6 +21,7 @@ export const PublicHeader = () => {
             alt="ShiftHorizon AMS logo"
             width="36"
             height="36"
+            decoding="async"
             className="w-9 h-9 rounded-xl bg-bao-background p-1 object-contain border border-bao-border/60 shadow-sm"
           />
           <span className="flex flex-col leading-tight">

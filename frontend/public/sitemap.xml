@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://attendance-management-system-psi-nine.vercel.app/</loc>
+    <loc>https://shifthorizon.vercel.app/</loc>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://attendance-management-system-psi-nine.vercel.app/features</loc>
+    <loc>https://shifthorizon.vercel.app/features</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://attendance-management-system-psi-nine.vercel.app/about</loc>
+    <loc>https://shifthorizon.vercel.app/about</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

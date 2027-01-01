@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
-const SITE_URL = 'https://attendance-management-system-psi-nine.vercel.app';
+const SITE_URL = 'https://shifthorizon.vercel.app';
 const SITE_NAME = 'ShiftHorizon AMS';
-const DEFAULT_TITLE = 'ShiftHorizon AMS — Smart Workforce Management';
+const DEFAULT_TITLE = 'ShiftHorizon AMS — Employee Attendance Management System';
 const DEFAULT_DESCRIPTION =
-  'ShiftHorizon AMS by ShiftHorizon delivers smart workforce management: employee attendance tracking, daily check-ins, working hours, overtime, leave requests, and attendance reports.';
+  'ShiftHorizon AMS is an employee attendance software and attendance management system for tracking daily check-ins, working hours, overtime, leave requests, and reports.';
 
 const ROUTE_META = {
   '/': {
@@ -15,16 +15,16 @@ const ROUTE_META = {
     canonical: `${SITE_URL}/`,
   },
   '/features': {
-    title: 'Features & Modules | ShiftHorizon AMS',
+    title: 'Features & Modules | ShiftHorizon Attendance Management System',
     description:
-      'Explore ShiftHorizon AMS modules for daily attendance tracking, working hours and overtime calculations, leave sync, reports, audit logs, and backups.',
+      'Explore ShiftHorizon employee attendance software features: daily attendance tracking, working hours, overtime calculations, leave sync, reports, audit logs, and backups.',
     robots: 'index, follow',
     canonical: `${SITE_URL}/features`,
   },
   '/about': {
-    title: 'About ShiftHorizon AMS | ShiftHorizon',
+    title: 'About ShiftHorizon — Attendance Management System',
     description:
-      'Learn about ShiftHorizon AMS, the smart workforce management platform by ShiftHorizon, its architecture, and how employee data stays protected.',
+      'Learn about ShiftHorizon AMS, our employee attendance software and attendance management system built for secure, auditable workforce tracking.',
     robots: 'index, follow',
     canonical: `${SITE_URL}/about`,
   },
@@ -140,6 +140,11 @@ function setMetaTag(attr, key, content) {
   tag.setAttribute('content', content);
 }
 
+function removeMetaTag(attr, key) {
+  const tag = document.querySelector(`meta[${attr}="${key}"]`);
+  if (tag) tag.remove();
+}
+
 function setCanonical(url) {
   let link = document.querySelector('link[rel="canonical"]');
   if (!url) {
@@ -186,6 +191,10 @@ export const RouteMetaManager = () => {
     setMetaTag('name', 'twitter:description', meta.description);
     if (meta.canonical) {
       setMetaTag('property', 'og:url', meta.canonical);
+      setMetaTag('name', 'twitter:url', meta.canonical);
+    } else {
+      removeMetaTag('property', 'og:url');
+      removeMetaTag('name', 'twitter:url');
     }
     setCanonical(meta.canonical || null);
   }, [pathname]);

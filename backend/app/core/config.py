@@ -67,7 +67,7 @@ class Settings(BaseSettings):
         return self
 
     # CORS Configuration
-    FRONTEND_URL: str = "https://attendance-management-system-psi-nine.vercel.app"
+    FRONTEND_URL: str = "https://shifthorizon.vercel.app"
     BACKEND_URL: str = "http://localhost:8000"
     CORS_ORIGINS: Union[List[str], str] = [
         "http://localhost:5173",
@@ -75,7 +75,7 @@ class Settings(BaseSettings):
         "http://localhost:8000",
         "http://localhost",
         "capacitor://localhost",
-        "https://attendance-management-system-psi-nine.vercel.app",
+        "https://shifthorizon.vercel.app",
     ]
     # Opt-in only: leave empty in production so arbitrary *.vercel.app sites cannot make credentialed requests
     CORS_ORIGIN_REGEX: str = ""
@@ -89,7 +89,7 @@ class Settings(BaseSettings):
             "http://localhost:8000",
             "http://localhost",
             "capacitor://localhost",
-            "https://attendance-management-system-psi-nine.vercel.app",
+            "https://shifthorizon.vercel.app",
         ]
         raw_items: List[str] = []
 

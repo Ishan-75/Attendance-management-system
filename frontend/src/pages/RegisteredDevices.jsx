@@ -93,7 +93,7 @@ export const RegisteredDevices = () => {
                   {dev.platform}
                 </td>
                 <td className="py-3.5 px-4 font-mono text-xs text-slate-500">
-                  v{dev.app_version || '1.0.0'}
+                  v{dev.app_version || '1.0.4'}
                 </td>
                 <td className="py-3.5 px-4 font-mono text-xs text-slate-600 dark:text-slate-300">
                   {dev.last_sync_at ? new Date(dev.last_sync_at).toLocaleString() : 'Never'}

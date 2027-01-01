@@ -19,7 +19,7 @@ _WEAK_SECRET_VALUES = {
 class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     PROJECT_NAME: str = "ShiftHorizon"
-    VERSION: str = "1.0.3"
+    VERSION: str = "1.0.4"
     API_V1_STR: str = "/api/v1"
 
     # Database

@@ -15,7 +15,7 @@ class DeviceRegisterRequest(BaseModel):
     device_id: str
     device_name: str
     platform: str = "android"
-    app_version: Optional[str] = "1.0.0"
+    app_version: Optional[str] = "1.0.4"
 
 
 class SyncPushRequest(BaseModel):

@@ -112,17 +112,17 @@ export const Landing = () => {
                   ShiftHorizon &middot; Smart Workforce Management
                 </p>
                 <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-bao-charcoal dark:text-white leading-tight">
-                  ShiftHorizon AMS — Smart Workforce Management
+                  ShiftHorizon — Smart Workforce Management
                 </h1>
                 <p className="mt-5 text-lg text-bao-secondary dark:text-slate-300 leading-relaxed">
-                  Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon AMS — built for administrators and managers.
+                  Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon — built for administrators and managers.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                   <Link
                     to="/login"
                     className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-bao-orange text-white hover:bg-bao-orange-hover shadow-lg shadow-blue-500/20 transition-colors"
                   >
-                    Open ShiftHorizon AMS
+                    Open ShiftHorizon
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </Link>
                   <Link
@@ -217,7 +217,7 @@ export const Landing = () => {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl mb-12">
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                How ShiftHorizon AMS Works
+                How ShiftHorizon Works
               </h2>
               <p className="mt-3 text-slate-600 dark:text-slate-400">
                 All private workforce records stay protected behind authenticated administrator and manager accounts.

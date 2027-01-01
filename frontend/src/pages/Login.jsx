@@ -52,13 +52,13 @@ export const Login = () => {
         <div className="text-center mb-8">
           <img
             src="/favicon.png"
-            alt="ShiftHorizon AMS logo"
+            alt="ShiftHorizon logo"
             width="56"
             height="56"
             className="inline-block w-14 h-14 rounded-2xl bg-bao-background p-1.5 object-contain border border-bao-border/60 shadow-md mb-4"
           />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            ShiftHorizon AMS
+            ShiftHorizon
           </h1>
           <p className="text-xs font-medium text-blue-600 dark:text-blue-400 mt-1">
             Smart Workforce Management

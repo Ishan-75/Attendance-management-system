@@ -298,7 +298,7 @@ export const Settings = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-2">
             <Input
               label="Company Name"
-              value={settings['company_name'] || 'ShiftHorizon AMS'}
+              value={settings['company_name'] || 'ShiftHorizon'}
               onChange={(e) => handleChange('company_name', e.target.value)}
             />
 

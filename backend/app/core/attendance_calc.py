@@ -26,7 +26,7 @@ LEGACY_SETTING_ALIASES: Dict[str, Tuple[str, ...]] = {
 }
 
 DEFAULT_SETTINGS = [
-    ("company_name", "ShiftHorizon AMS", "Company or organization display name"),
+    ("company_name", "ShiftHorizon", "Company or organization display name"),
     ("shift_start_time", "09:00", "Standard work shift start time (HH:MM)"),
     ("shift_end_time", "18:00", "Standard work shift end time (HH:MM)"),
     ("break_duration_minutes", "60", "Total lunch and break duration in minutes"),

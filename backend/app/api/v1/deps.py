@@ -140,7 +140,7 @@ def require_manager(current_user: User = Depends(get_current_user)) -> User:
 
 
 def require_any_role(current_user: User = Depends(get_current_user)) -> User:
-    """Ensure current user has a valid ShiftHorizon AMS role (ADMIN, MANAGER, or EMPLOYEE)."""
+    """Ensure current user has a valid ShiftHorizon role (ADMIN, MANAGER, or EMPLOYEE)."""
     if current_user.role not in (UserRole.ADMIN, UserRole.MANAGER, UserRole.EMPLOYEE):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

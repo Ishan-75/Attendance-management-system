@@ -16,85 +16,96 @@ import { PublicHeader } from '../components/layout/PublicHeader';
 import { PublicFooter } from '../components/layout/PublicFooter';
 import AnimatedContent from '../components/common/AnimatedContent';
 
+const SITE_URL = 'https://shifthorizon.vercel.app';
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+    { '@type': 'ListItem', position: 2, name: 'Features', item: `${SITE_URL}/features` },
+  ],
+};
+
 const modules = [
   {
     icon: CalendarCheck,
-    title: 'Attendance Management Engine',
-    summary: 'Single and bulk daily marking with database-level duplicate-date protection.',
+    title: 'Daily Employee Attendance Tracking',
+    summary: 'Mark attendance for one employee or the whole team, without duplicate entries for a date.',
     bullets: [
-      'Tracks PRESENT, ABSENT, LEAVE, HALF_DAY, WEEK_OFF, HOLIDAY, and WORK_FROM_HOME statuses.',
-      'Automatically computes total hours, overtime hours, late minutes, and early departures.',
-      'Supports audited attendance corrections with mandatory supervisor justification.',
+      'Tracks present, absent, leave, half day, week off, holiday and work from home.',
+      'Calculates working hours, overtime, late arrivals and early departures.',
+      'Records a reason for every attendance correction.',
     ],
   },
   {
     icon: Users,
     title: 'Employee & Department Management',
-    summary: 'Centralized records for active and historical staff organized by department.',
+    summary: 'One central directory for current and past staff, organised by department.',
     bullets: [
-      'Sequential employee codes (for example, EMP-0001) with UUID identifiers for sync safety.',
-      'Tracks lifecycle statuses including ACTIVE, INACTIVE, RESIGNED, TERMINATED, and ON_NOTICE.',
-      'Includes per-employee monthly attendance calendar views and department assignments.',
+      'Gives each employee a sequential code, such as EMP-0001.',
+      'Tracks active, inactive, on notice, resigned and terminated employees.',
+      'Shows a monthly attendance calendar for each employee.',
     ],
   },
   {
     icon: CalendarDays,
-    title: 'Leave Management & Automatic Sync',
-    summary: 'End-to-end leave approval workflows synced directly to attendance records.',
+    title: 'Employee Leave Management',
+    summary: 'Leave requests and approvals connected directly to attendance records.',
     bullets: [
-      'Supports CASUAL, SICK, EMERGENCY, ANNUAL, and OTHER leave types.',
-      'Validates date ranges to prevent overlapping leave applications.',
-      'Approving a leave request automatically updates attendance entries across the approved dates.',
+      'Supports casual, sick, emergency, annual and other leave types.',
+      'Prevents overlapping leave applications.',
+      'Updates attendance automatically when a leave request is approved.',
     ],
   },
   {
     icon: FileSpreadsheet,
     title: 'Attendance Reports & Analytics',
-    summary: 'Dashboard KPIs and multi-format exports built for operational review.',
+    summary: 'Dashboard figures and attendance reports you can export.',
     bullets: [
-      'Filter statements by start/end date, department, employee, and attendance status.',
-      'Export department-grouped Excel (.xlsx), CSV, JSON, and printable HTML statements.',
-      'HTML exports escape user data and CSV exports neutralize spreadsheet formula prefixes.',
+      'Filter by date range, department, employee and attendance status.',
+      'Export to Excel (.xlsx), CSV, JSON and printable HTML.',
+      'Protects exported files against unsafe spreadsheet formulas and HTML.',
     ],
   },
   {
     icon: SunMedium,
-    title: 'Shift Rules & Holiday Calendars',
-    summary: 'Configurable organization policies without modifying application code.',
+    title: 'Shift Rules & Holiday Calendar',
+    summary: 'Set your organisation’s working rules without changing any code.',
     bullets: [
-      'Configure shift start/end times, break duration, full-day and half-day hour thresholds.',
-      'Define overtime thresholds, grace periods, and standard weekly off days.',
-      'Manage company holidays reflected automatically in attendance reporting.',
+      'Configure shift times, breaks, full-day and half-day hours.',
+      'Define overtime thresholds, grace periods and weekly off days.',
+      'Manage company holidays that appear in attendance reports.',
     ],
   },
   {
     icon: Wifi,
-    title: 'Offline Queue & Conflict Review',
-    summary: 'Designed for intermittent connectivity with explicit conflict handling.',
+    title: 'Offline Attendance Sync',
+    summary: 'Keeps working through an unreliable internet connection.',
     bullets: [
-      'Queues offline client operations locally using IndexedDB.',
-      'Tracks registered client devices and sync operation idempotency.',
-      'Surfaces sync conflicts for explicit manual review rather than silent overwrites.',
+      'Queues changes made offline in the browser.',
+      'Keeps track of registered devices and synced operations.',
+      'Flags sync conflicts for manual review.',
     ],
   },
   {
     icon: ShieldCheck,
-    title: 'Security, Auth & Audit Trail',
-    summary: 'Defense-in-depth protections enforced on the backend API.',
+    title: 'Role-Based Access & Audit Trail',
+    summary: 'Security rules enforced on the server.',
     bullets: [
-      'Argon2id password hashing, JWT authentication, account lockout, and auth rate limiting.',
-      'Role-based access separation between administrators and managers.',
-      'Append-only audit trail recording logins, updates, corrections, and system changes.',
+      'Protects accounts with Argon2id password hashing, lockout and rate limiting.',
+      'Separates access for administrators, managers and employees.',
+      'Logs sign-ins, updates, corrections and system changes.',
     ],
   },
   {
     icon: Database,
-    title: 'Database Backups & Recovery',
-    summary: 'Built-in administrative snapshot and recovery workflows.',
+    title: 'Database Backup & Recovery',
+    summary: 'Built-in backup and restore tools for administrators.',
     bullets: [
-      'Create downloadable database backups directly from the admin console.',
-      'Automatically captures a safety snapshot before restoring a previous backup.',
-      'Compatible with PostgreSQL, MySQL, and SQLite deployments via SQLAlchemy.',
+      'Create and download database backups from the admin console.',
+      'Takes a safety snapshot before restoring an earlier backup.',
+      'Works with PostgreSQL, MySQL and SQLite.',
     ],
   },
 ];
@@ -102,6 +113,10 @@ const modules = [
 export const Features = () => {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <PublicHeader />
 
       <main className="flex-1 py-12 sm:py-16">
@@ -124,10 +139,10 @@ export const Features = () => {
 
           <header className="max-w-3xl mb-12">
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
-              ShiftHorizon AMS Features &amp; Modules
+              Attendance Management System Features
             </h1>
             <p className="mt-4 text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every module in ShiftHorizon AMS focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
+              ShiftHorizon is employee attendance software for tracking daily attendance, managing leave, calculating working hours and exporting reports, with role-based access for every user.
             </p>
           </header>
 
@@ -170,14 +185,14 @@ export const Features = () => {
             <div>
               <h2 className="text-xl font-bold">Ready to access your workspace?</h2>
               <p className="mt-1 text-blue-100 text-sm">
-                Sign in with your administrator or manager account to open the ShiftHorizon AMS dashboard.
+                Sign in with your ShiftHorizon account to open your attendance workspace.
               </p>
             </div>
             <Link
               to="/login"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-blue-700 font-semibold text-sm hover:bg-blue-50 transition-colors shrink-0"
             >
-              Sign In to ShiftHorizon AMS
+              Sign In to ShiftHorizon
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </section>

@@ -1,5 +1,5 @@
 /**
- * Zero-dependency post-build static prerenderer for ShiftHorizon AMS public routes.
+ * Zero-dependency post-build static prerenderer for ShiftHorizon public routes.
  * Generates unique static HTML files with route-specific SEO metadata, canonical URLs,
  * Open Graph / Twitter tags, JSON-LD, and semantic fallback HTML inside <div id="root">
  * so Googlebot receives complete crawlable HTML immediately without executing JavaScript.
@@ -11,20 +11,20 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, '..', 'dist');
 const SITE_URL = 'https://shifthorizon.vercel.app';
-const SITE_NAME = 'ShiftHorizon AMS';
+const SITE_NAME = 'ShiftHorizon';
 
 const routes = [
   {
     routePath: '/',
     outFile: 'index.html',
-    title: 'ShiftHorizon AMS — Employee Attendance Management System',
+    title: 'ShiftHorizon — Employee Attendance Management System',
     description:
-      'ShiftHorizon AMS is an employee attendance software and attendance management system for tracking daily check-ins, working hours, overtime, leave requests, and reports.',
+      'ShiftHorizon is an employee attendance software and attendance management system for tracking daily check-ins, working hours, overtime, leave requests, and reports.',
     canonical: `${SITE_URL}/`,
     body: `
       <header style="border-bottom:1px solid #C3BDB9;padding:16px 24px;font-family:system-ui,sans-serif;background:#FEFEFE;">
         <nav aria-label="Primary navigation" style="max-width:960px;margin:0 auto;display:flex;gap:24px;align-items:center;">
-          <a href="/" style="font-weight:700;color:#20201F;text-decoration:none;">ShiftHorizon AMS</a>
+          <a href="/" style="font-weight:700;color:#20201F;text-decoration:none;">ShiftHorizon</a>
           <a href="/features" style="color:#5D5B5A;text-decoration:none;">Features</a>
           <a href="/about" style="color:#5D5B5A;text-decoration:none;">About</a>
           <a href="/login" style="margin-left:auto;color:#DA7A47;font-weight:600;text-decoration:none;">Sign In</a>
@@ -32,12 +32,12 @@ const routes = [
       </header>
       <main style="max-width:960px;margin:48px auto;padding:0 24px;font-family:system-ui,sans-serif;color:#20201F;">
         <p style="font-size:14px;font-weight:600;color:#DA7A47;margin-bottom:8px;">ShiftHorizon &middot; Smart Workforce Management</p>
-        <h1>ShiftHorizon AMS — Smart Workforce Management</h1>
+        <h1>ShiftHorizon — Smart Workforce Management</h1>
         <p style="font-size:18px;color:#475569;line-height:1.6;">
-          Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon AMS — built for administrators and managers.
+          Manage employee attendance, daily check-ins, working hours, overtime, leave records, and department-wise attendance reports with ShiftHorizon — built for administrators and managers.
         </p>
         <p>
-          <a href="/login">Open ShiftHorizon AMS</a> &middot;
+          <a href="/login">Open ShiftHorizon</a> &middot;
           <a href="/features">View All Features</a>
         </p>
         <h2>Built for Daily Workforce Management</h2>
@@ -50,7 +50,7 @@ const routes = [
           <li><strong>Employee &amp; Department Directory:</strong> Maintain a centralized workforce directory with sequential employee codes, departments, lifecycle statuses, and monthly attendance calendars.</li>
           <li><strong>Offline Queue &amp; Conflict Resolution:</strong> Queue attendance changes while offline and synchronize when connectivity returns, with explicit conflict resolution instead of silent overwrites.</li>
         </ul>
-        <h2>How ShiftHorizon AMS Works</h2>
+        <h2>How ShiftHorizon Works</h2>
         <ol>
           <li><strong>Configure Shifts &amp; Departments:</strong> Set up departments, employees, shift start and end times, break durations, grace periods, weekly offs, and company holidays.</li>
           <li><strong>Track Daily Attendance &amp; Leave:</strong> Mark daily check-ins and check-outs, apply audited corrections when needed, and approve leave requests synced to employee calendars.</li>
@@ -64,8 +64,8 @@ const routes = [
         </ul>
         <p>
           <a href="/features">Explore module details</a> &middot;
-          <a href="/about">About ShiftHorizon AMS</a> &middot;
-          <a href="/login">Sign in to ShiftHorizon AMS</a>
+          <a href="/about">About ShiftHorizon</a> &middot;
+          <a href="/login">Sign in to ShiftHorizon</a>
         </p>
       </main>`,
   },
@@ -79,7 +79,7 @@ const routes = [
     body: `
       <header style="border-bottom:1px solid #e2e8f0;padding:16px 24px;font-family:system-ui,sans-serif;">
         <nav aria-label="Primary navigation" style="max-width:960px;margin:0 auto;display:flex;gap:24px;align-items:center;">
-          <a href="/" style="font-weight:700;color:#0f172a;text-decoration:none;">ShiftHorizon AMS</a>
+          <a href="/" style="font-weight:700;color:#0f172a;text-decoration:none;">ShiftHorizon</a>
           <a href="/features" style="color:#2563eb;font-weight:600;text-decoration:none;">Features</a>
           <a href="/about" style="color:#475569;text-decoration:none;">About</a>
           <a href="/login" style="margin-left:auto;color:#2563eb;font-weight:600;text-decoration:none;">Sign In</a>
@@ -89,9 +89,9 @@ const routes = [
         <nav aria-label="Breadcrumb" style="font-size:14px;color:#64748b;margin-bottom:16px;">
           <a href="/" style="color:#64748b;">Home</a> / <span>Features</span>
         </nav>
-        <h1>ShiftHorizon AMS Features &amp; Modules</h1>
+        <h1>ShiftHorizon Features &amp; Modules</h1>
         <p style="font-size:18px;color:#475569;line-height:1.6;">
-          Every module in ShiftHorizon AMS focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
+          Every module in ShiftHorizon focuses on accurate attendance tracking, transparent leave management, exportable workforce reporting, and backend-enforced security.
         </p>
         <h2>Attendance Management Engine</h2>
         <p>Single and bulk daily marking with database-level duplicate-date protection.</p>
@@ -149,7 +149,7 @@ const routes = [
           <li>Automatically captures a safety snapshot before restoring a previous backup.</li>
           <li>Compatible with PostgreSQL, MySQL, and SQLite deployments via SQLAlchemy.</li>
         </ul>
-        <p><a href="/login">Sign In to ShiftHorizon AMS</a></p>
+        <p><a href="/login">Sign In to ShiftHorizon</a></p>
       </main>`,
   },
   {
@@ -157,12 +157,12 @@ const routes = [
     outFile: path.join('about', 'index.html'),
     title: 'About ShiftHorizon — Attendance Management System',
     description:
-      'Learn about ShiftHorizon AMS, our employee attendance software and attendance management system built for secure, auditable workforce tracking.',
+      'Learn about ShiftHorizon, our employee attendance software and attendance management system built for secure, auditable workforce tracking.',
     canonical: `${SITE_URL}/about`,
     body: `
       <header style="border-bottom:1px solid #e2e8f0;padding:16px 24px;font-family:system-ui,sans-serif;">
         <nav aria-label="Primary navigation" style="max-width:960px;margin:0 auto;display:flex;gap:24px;align-items:center;">
-          <a href="/" style="font-weight:700;color:#0f172a;text-decoration:none;">ShiftHorizon AMS</a>
+          <a href="/" style="font-weight:700;color:#0f172a;text-decoration:none;">ShiftHorizon</a>
           <a href="/features" style="color:#475569;text-decoration:none;">Features</a>
           <a href="/about" style="color:#2563eb;font-weight:600;text-decoration:none;">About</a>
           <a href="/login" style="margin-left:auto;color:#2563eb;font-weight:600;text-decoration:none;">Sign In</a>
@@ -172,15 +172,15 @@ const routes = [
         <nav aria-label="Breadcrumb" style="font-size:14px;color:#64748b;margin-bottom:16px;">
           <a href="/" style="color:#64748b;">Home</a> / <span>About</span>
         </nav>
-        <h1>About ShiftHorizon AMS</h1>
+        <h1>About ShiftHorizon</h1>
         <p style="font-size:18px;color:#475569;line-height:1.6;">
-          ShiftHorizon AMS by ShiftHorizon is a smart workforce management and employee attendance web application designed to replace manual tracking sheets with a structured, auditable, and role-protected system.
+          ShiftHorizon is a smart workforce management and employee attendance web application designed to replace manual tracking sheets with a structured, auditable, and role-protected system.
         </p>
         <h2>Application Architecture</h2>
-        <p>ShiftHorizon AMS combines a responsive React, Vite, and Tailwind CSS frontend with a Python FastAPI backend and SQLAlchemy relational database layer. This separation keeps business rules, calculations, authentication, and data validation strictly on the server while delivering a fast interface for managers and administrators.</p>
+        <p>ShiftHorizon combines a responsive React, Vite, and Tailwind CSS frontend with a Python FastAPI backend and SQLAlchemy relational database layer. This separation keeps business rules, calculations, authentication, and data validation strictly on the server while delivering a fast interface for managers and administrators.</p>
         <h2>Privacy &amp; Access Separation</h2>
         <p>Only public product information pages are exposed to search engines. Employee profiles, attendance sheets, leave applications, audit logs, backups, and exported reports are strictly private, require authenticated backend access, and carry noindex directives.</p>
-        <p><a href="/features">Explore Features</a> &middot; <a href="/login">Sign In to ShiftHorizon AMS</a></p>
+        <p><a href="/features">Explore Features</a> &middot; <a href="/login">Sign In to ShiftHorizon</a></p>
       </main>`,
   },
 ];

@@ -5,7 +5,7 @@ export const PublicFooter = () => {
   return (
     <footer className="border-t border-slate-200/80 dark:border-slate-800 py-8 bg-slate-50 dark:bg-slate-950">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-500 dark:text-slate-400">
-        <p>© {new Date().getFullYear()} ShiftHorizon AMS — Smart Workforce Management</p>
+        <p>© {new Date().getFullYear()} ShiftHorizon — Smart Workforce Management</p>
         <nav aria-label="Footer navigation" className="flex items-center gap-6">
           <Link to="/" className="hover:text-slate-900 dark:hover:text-white transition-colors">
             Home

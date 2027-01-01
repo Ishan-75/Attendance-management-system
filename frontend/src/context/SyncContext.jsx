@@ -60,7 +60,7 @@ export const SyncProvider = ({ children }) => {
         device_id: deviceId,
         device_name: `${user?.full_name || 'User'} Device (${navigator.platform || 'Web'})`,
         platform: 'web',
-        app_version: '1.0.0',
+        app_version: '1.0.4',
       });
 
       // 2. Push pending offline operations from IndexedDB

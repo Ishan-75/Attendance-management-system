@@ -107,14 +107,14 @@ export const Sidebar = ({ isOpen, onClose }) => {
         <div className="h-16 flex items-center gap-3 px-6 border-b border-slate-100 dark:border-slate-800">
           <img
             src="/favicon.png"
-            alt="ShiftHorizon AMS logo"
+            alt="ShiftHorizon logo"
             width="36"
             height="36"
             className="w-9 h-9 rounded-xl bg-bao-background p-1 object-contain border border-bao-border/60 shadow-sm shrink-0"
           />
           <div>
             <h1 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-              ShiftHorizon AMS
+              ShiftHorizon
             </h1>
             <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
               Smart Workforce Management

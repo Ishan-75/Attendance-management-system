@@ -18,7 +18,7 @@ export const PublicHeader = () => {
         <Link to="/" className="flex items-center gap-3">
           <img
             src="/favicon.png"
-            alt="ShiftHorizon AMS logo"
+            alt="ShiftHorizon logo"
             width="36"
             height="36"
             decoding="async"
@@ -26,7 +26,7 @@ export const PublicHeader = () => {
           />
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-bold tracking-tight text-slate-900 dark:text-white">
-              ShiftHorizon AMS
+              ShiftHorizon
             </span>
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Smart Workforce Management
